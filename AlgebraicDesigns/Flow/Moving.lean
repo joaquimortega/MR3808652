@@ -246,8 +246,8 @@ private lemma integral_norm_tangentialGradient_of_degree_zero {Q : MvPolynomial 
   simp [tangentialGradient_C]
 
 /-- The start of the curves: the mean of `Q` over the centres of the partition is small. -/
-private lemma neg_le_sum_start (hM : IsAlgebraicManifold d p M) (hd : 0 < d)
-    [IsProbabilityMeasure (normVol d M)] {K : ℝ} {N : ℕ} {R : Fin N → Set M}
+private lemma neg_le_sum_start (hM : IsAlgebraicManifold d p M) (hd : 0 < d) {K : ℝ} {N : ℕ}
+    {R : Fin N → Set M}
     (hR : IsAreaRegularPartition d M R) {ρ r' : ℝ} (hρ : 0 < ρ) (hρr : 3 * ρ < r') {z : Fin N → M}
     (hRz : ∀ i, R i ⊆ geodesicBall (z i) ρ) (hz : ∀ i, z i ∈ R i)
     (Q : MvPolynomial (Fin n) ℝ) (hQ0 : ∫ y, polyFun M Q y ∂normVol d M = 0)
@@ -271,8 +271,7 @@ private lemma neg_le_sum_start (hM : IsAlgebraicManifold d p M) (hd : 0 < d)
   exact (abs_le.1 (h.trans (mul_le_mul_of_nonneg_left h2 (by positivity)))).1
 
 /-- The mean of `v² / max(v, ε)` is at least the mean of `v` minus `ε`. -/
-private lemma sub_le_mean_sq_div {N : ℕ} (hN : 1 ≤ N) {ε : ℝ} (hε : 0 < ε) (v : Fin N → ℝ)
-    (hv : ∀ i, 0 ≤ v i) :
+private lemma sub_le_mean_sq_div {N : ℕ} (hN : 1 ≤ N) {ε : ℝ} (hε : 0 < ε) (v : Fin N → ℝ) :
     (N : ℝ)⁻¹ * ∑ i, v i - ε ≤ (N : ℝ)⁻¹ * ∑ i, v i ^ 2 / max (v i) ε := by
   have h1 : ∀ i, v i - ε ≤ v i ^ 2 / max (v i) ε := fun i ↦ by
     rw [le_div_iff₀ (lt_max_of_lt_right hε)]
@@ -280,7 +279,7 @@ private lemma sub_le_mean_sq_div {N : ℕ} (hN : 1 ≤ N) {ε : ℝ} (hε : 0 < 
     · rw [max_eq_right h]
       nlinarith [sq_nonneg (v i)]
     · rw [max_eq_left h]
-      nlinarith [hv i]
+      nlinarith
   have h2 := mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h1 i)
     (show (0 : ℝ) ≤ (N : ℝ)⁻¹ by positivity)
   rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -302,8 +301,8 @@ private lemma add_mul_le_of_hasDerivWithinAt {G G' : ℝ → ℝ} {T c : ℝ} (h
   linarith
 
 /-- The sum of the values of `P` at the ends of the curves is positive. -/
-private lemma sum_end_pos (hM : IsAlgebraicManifold d p M) (hd : 0 < d)
-    [IsProbabilityMeasure (normVol d M)] {Km : ℝ} (hKm : 0 < Km) {t N : ℕ} (hN : 1 ≤ N)
+private lemma sum_end_pos (hM : IsAlgebraicManifold d p M) (hd : 0 < d) {Km : ℝ} (hKm : 0 < Km)
+    {t N : ℕ} (hN : 1 ≤ N)
     {R : Fin N → Set M} (hR : IsAreaRegularPartition d M R) {ρ r' : ℝ} (hρ : 0 < ρ)
     (hr' : (6 * Km ^ 2 + 4) * ρ = r') {z : Fin N → M}
     (hRz : ∀ i, R i ⊆ geodesicBall (z i) ρ) (hz : ∀ i, z i ∈ R i)
@@ -345,7 +344,7 @@ private lemma sum_end_pos (hM : IsAlgebraicManifold d p M) (hd : 0 < d)
     have h1 := (hMZ _ (hR.union_singleton fun i ↦ γ i s) (fun i ↦ ⟨z i, hsub i⟩)
       (fun i ↦ γ i s) (fun i ↦ .inr rfl) Q hQt).1
     rw [hQ1, mul_one] at h1
-    refine le_trans ?_ (sub_le_mean_sq_div hN (by positivity) _ fun i ↦ norm_nonneg _)
+    refine le_trans ?_ (sub_le_mean_sq_div hN (by positivity) _)
     have e : 1 / (2 * Km) = 1 / Km - 1 / (2 * Km) := by
       field_simp
       ring
