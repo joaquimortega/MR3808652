@@ -17,6 +17,7 @@ public import AlgebraicDesigns.Geometry.Implicit
 public import AlgebraicDesigns.Geometry.Normal
 public import AlgebraicDesigns.Geometry.Volume
 public import AlgebraicDesigns.MZ.Basic
+public import AlgebraicDesigns.MZ.LocalComplexification
 public import AlgebraicDesigns.MZ.Tube
 public import AlgebraicDesigns.Partition.Ahlfors
 public import AlgebraicDesigns.Partition.Basic
