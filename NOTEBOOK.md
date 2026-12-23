@@ -30,3 +30,4 @@ Pages are those of the printed version (Monatsh. Math. 186 (2018), 235–248), w
 2. **Theorem 2.4.** The number of balls that contain a point is bounded with `μ_M(R_i) = 1/N`; the inner balls of the partition are not used.
 3. **Corollary 2.6.** Instead of the supremum over the sets `I` of `n - d` indices one can add over them: `∑_I v_I = (∑_I ∏ᵢ|uᵢ|²) ∇_M P` is one vector of polynomials (`IsAlgebraicManifold.exists_polynomial_gradient`).
 4. **Lemma 3.3.** `U_ε(s) = max(s, ε)` is enough: Lipschitz fields have unique integral curves that depend continuously on the field.
+5. **Remark on tight designs.** If a `2s`-design has `N = dim 𝒫_s` points, the evaluation at them is a bijection of `𝒫_s` onto `ℝ^N`; this gives `K_s(x_i, x_j) = N δ_{ij}`, and the orthogonality of the kernels is the reproducing property (`IsDesign.tight`).
