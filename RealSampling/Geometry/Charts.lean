@@ -559,12 +559,12 @@ theorem contDiff_eval (p : MvPolynomial (Fin m) ℝ) :
     simpa using hp.mul (contDiff_piLp_apply (𝕜 := ℝ) (n := ∞) 2
       (E := fun _ : Fin m ↦ ℝ) (i := i))
 
-private theorem isOpen_openCube (n : ℕ) (ρ : ℝ) : IsOpen {u : Rn n | ∀ i, |u i| < ρ} := by
+theorem isOpen_openCube (n : ℕ) (ρ : ℝ) : IsOpen {u : Rn n | ∀ i, |u i| < ρ} := by
   simp only [ofPred_forall]
   exact isOpen_iInter_of_finite fun i ↦
     isOpen_lt (PiLp.continuous_apply 2 (fun _ : Fin n ↦ ℝ) i).abs continuous_const
 
-private theorem IsGraphChart.hasFDerivAt {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
+theorem IsGraphChart.hasFDerivAt {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
     {g : Rn n → Rn m} (h : IsGraphChart M a ρ P g) {u : Rn n} (hu : ∀ i, |u i| < ρ) :
     HasFDerivAt g (fderiv ℝ g u) u := by
   obtain ⟨V, hVo, hVc, hV⟩ := h.contDiffOn
@@ -572,7 +572,7 @@ private theorem IsGraphChart.hasFDerivAt {a : Rn m} {ρ : ℝ} {P : Rn m →L[�
     (by simp)).hasFDerivAt
 
 /-- The projection is a left inverse of the differential of the chart. -/
-private theorem IsGraphChart.proj_fderiv {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
+theorem IsGraphChart.proj_fderiv {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
     {g : Rn n → Rn m} (h : IsGraphChart M a ρ P g) {u : Rn n} (hu : ∀ i, |u i| < ρ)
     (w : Rn n) : P (fderiv ℝ g u w) = w := by
   have h1 : HasFDerivAt (fun v ↦ P (g v - a)) (P.comp (fderiv ℝ g u)) u :=
@@ -584,7 +584,7 @@ private theorem IsGraphChart.proj_fderiv {a : Rn m} {ρ : ℝ} {P : Rn m →L[�
   exact congr($(h1.unique h2) w)
 
 /-- The differential of the chart takes its values in the tangent cone. -/
-private theorem IsGraphChart.fderiv_mem_tangentConeAt {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
+theorem IsGraphChart.fderiv_mem_tangentConeAt {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
     {g : Rn n → Rn m} (h : IsGraphChart M a ρ P g) {u : Rn n} (hu : ∀ i, |u i| < ρ)
     (w : Rn n) : fderiv ℝ g u w ∈ tangentConeAt ℝ M (g u) := by
   set s : Set (Rn n) := {u | ∀ i, |u i| < ρ}
@@ -598,7 +598,7 @@ private theorem IsGraphChart.fderiv_mem_tangentConeAt {a : Rn m} {ρ : ℝ} {P :
 
 /-- At a point of the chart close to the centre, the tangent space is the range of the
 differential of the chart. -/
-private theorem IsGraphChart.tangentSpaceAt_eq {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
+theorem IsGraphChart.tangentSpaceAt_eq {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
     {g : Rn n → Rn m} (h : IsGraphChart M a ρ P g) {u : Rn n} (hu : ∀ i, |u i| < ρ)
     (hd : dist (g u) a < ρ) :
     tangentSpaceAt M (g u) = LinearMap.range (fderiv ℝ g u : Rn n →ₗ[ℝ] Rn m) := by
@@ -625,7 +625,7 @@ private theorem IsGraphChart.tangentSpaceAt_eq {a : Rn m} {ρ : ℝ} {P : Rn m �
     exact Submodule.subset_span (h.fderiv_mem_tangentConeAt hu w)
 
 /-- The differential of `p ∘ g` is the scalar product with the tangential gradient. -/
-private theorem IsGraphChart.fderiv_eval {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
+theorem IsGraphChart.fderiv_eval {a : Rn m} {ρ : ℝ} {P : Rn m →L[ℝ] Rn n}
     {g : Rn n → Rn m} (h : IsGraphChart M a ρ P g) (p : MvPolynomial (Fin m) ℝ) {u : Rn n}
     (hu : ∀ i, |u i| < ρ) {x : M} (hx : g u = x) (w : Rn n) :
     fderiv ℝ (fun u ↦ MvPolynomial.eval (fun i ↦ g u i) p) u w =

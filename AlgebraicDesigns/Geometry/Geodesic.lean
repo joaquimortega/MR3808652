@@ -32,9 +32,21 @@ theorem exists_geodesicDist_le (hM : IsCompact M) (hc : IsConnected M)
       geodesicDist M x y ≤ C * dist x y := by
   sorry
 
+/-- The tangential gradient of a polynomial depends only on its restriction to `M`. -/
+theorem tangentialGradient_congr (hM : IsCompact M) (hs : IsSmoothSubmanifold d M)
+    {P Q : MvPolynomial (Fin n) ℝ} (h : polyFun M P = polyFun M Q) :
+    tangentialGradient M P = tangentialGradient M Q := by
+  sorry
+
 /-- The geodesic distance of a point to itself is zero. -/
 theorem geodesicDist_self (x : M) : geodesicDist M x x = 0 := by
-  sorry
+  have : (⨅ (γ : ℝ → Rn n) (_ : ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) M ∧ γ 0 = x ∧
+      γ 1 = x), eVariationOn γ (Icc 0 1)) = 0 :=
+    le_antisymm (iInf₂_le_of_le (fun _ ↦ (x : Rn n))
+      ⟨continuousOn_const, fun _ _ ↦ x.property, rfl, rfl⟩
+      (eVariationOn.constant_on (by rintro a ⟨_, _, h⟩ b ⟨_, _, h'⟩; exact h.symm.trans h')).le)
+      bot_le
+  rw [geodesicDist, this, ENNReal.toReal_zero]
 
 /-- The geodesic distance is symmetric. -/
 theorem geodesicDist_comm (x y : M) : geodesicDist M x y = geodesicDist M y x := by

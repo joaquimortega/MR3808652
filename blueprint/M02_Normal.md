@@ -2,7 +2,7 @@
 
 **Gradient of a polynomial.** `(gradient (evalAt P) x) j = evalAt (pderiv j P) x` (shared lemma with M01; put it here, public, `gradient_evalAt_apply`; if M01 needs it first, copy it as private and tell the coordinator). So `⟨∇P(x), ∇Q(x)⟩ = evalAt (dotPoly (gradPoly P) (gradPoly Q)) x`.
 
-**`tangentSpaceAt_eq`.** Take the graph chart `(P,g)` at `x` (`exists_graphChart`; `M` is compact). `tangentSpaceAt M x = range (Dg(0))` (`IsGraphChart.tangentSpaceAt_eq` in `RealSampling/Geometry/Charts`, dimension `d` since `P ∘ Dg(0) = id`, `proj_fderiv`). `p_i(g(u)) = 0` for `u` in the cube, so `⟨∇p_i(x), Dg(0)w⟩ = 0`: `range Dg(0) ≤ Nᗮ`, `N` the span of the gradients. `finrank Nᗮ = n - (n-d) = d`. Equality by dimension
+**`tangentSpaceAt_eq`.** Take the graph chart `(P,g)` at `x` (`exists_graphChart`; `M` is compact). `tangentSpaceAt M x = range (Dg(0))` (`IsGraphChart.tangentSpaceAt_eq` in `RealSampling/Geometry/Charts`, public now, as are `hasFDerivAt`, `proj_fderiv`, `fderiv_mem_tangentConeAt`, `fderiv_eval`; dimension `d` since `P ∘ Dg(0) = id`, `proj_fderiv`). `p_i(g(u)) = 0` for `u` in the cube, so `⟨∇p_i(x), Dg(0)w⟩ = 0`: `range Dg(0) ≤ Nᗮ`, `N` the span of the gradients. `finrank Nᗮ = n - (n-d) = d`. Equality by dimension
 (`Submodule.eq_of_le_of_finrank_le`). The proof of `eq_zero_of_inner_gradient` in `RealSampling/Tube/LocalComplexification` is a model.
 
 **Properties of `u_i = gramSchmidtDet q i`** at a point `x` (write `v_b = ∇q_b(x)`, `u_i` for the value at `x`). The evaluation is a ring homomorphism, so it commutes with `det` (`RingHom.map_det`).

@@ -26,8 +26,13 @@
   "AlgebraicDesigns.dimPoly_sphere",
   "AlgebraicDesigns.le_card_sphere_even",
   "AlgebraicDesigns.le_card_sphere_odd",
+  "AlgebraicDesigns.exists_isDesign_of_dimPoly_le",
+  "AlgebraicDesigns.sphere_eq_ellipsoid",
+  "AlgebraicDesigns.ellipsoid_eq_zeroSet",
   "AlgebraicDesigns.exists_isDesign_ellipsoid",
+  "AlgebraicDesigns.exists_isDesign_sphere",
   "AlgebraicDesigns.exists_isDesign_oval",
+  "AlgebraicDesigns.grassmannian_eq_zeroSet",
   "AlgebraicDesigns.isAlgebraicManifold_grassmannian",
   "AlgebraicDesigns.exists_isDesign_grassmannian"
  ]

@@ -46,11 +46,11 @@ theorem lemma3_1 (hM : IsAlgebraicManifold d p M) :
           ENNReal.ofReal (C / (t : ℝ) ^ d * ∫ x, |polyFun M P x| ∂normVol d M) := by
   sorry
 
-/-- **Cauchy's inequality** in the proof of Theorem 2.4: for large `t` the tangential gradient at a
-point of `M` is at most `C t^{2d+1}` times the integral of `|P|` in the ball of `X` of radius
+/-- **Cauchy's inequality** in the proof of Theorem 2.4: the tangential gradient at a point of `M`
+is at most `C t^{2d+1}` times the integral of `|P|` in the ball of `X` of radius
 `1 / t`. -/
 theorem IsAlgebraicManifold.exists_cauchy (hM : IsAlgebraicManifold d p M) :
-    ∃ (C : ℝ) (t₀ : ℕ), 0 < C ∧ 1 ≤ t₀ ∧ ∀ t : ℕ, t₀ ≤ t → ∀ (P : MvPolynomial (Fin n) ℝ) (x : M),
+    ∃ C : ℝ, 0 < C ∧ ∀ t : ℕ, 1 ≤ t → ∀ (P : MvPolynomial (Fin n) ℝ) (x : M),
       ENNReal.ofReal ‖tangentialGradient M P x‖ ≤
         ENNReal.ofReal (C * (t : ℝ) ^ (2 * d + 1)) *
           ∫⁻ z in complexZeroSet p ∩ closedBall (toCn (x : Rn n)) (1 / t),

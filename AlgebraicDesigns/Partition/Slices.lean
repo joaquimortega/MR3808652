@@ -10,15 +10,12 @@ public import Mathlib
 /-!
 # Sets with null boundary and slices
 
-For a finite measure without atoms on a subset of `ℝⁿ` there is a linear function whose level sets
-are null. With it one can cut a set with null boundary into pieces with null boundary and given
+For a finite measure with null points on a subset of `ℝⁿ` there is a linear function whose level
+sets are null. With it one can cut a set with null boundary into pieces with null boundary and given
 measures. See `blueprint/M04_Partition.md`.
 
 ## Implementation notes
 
-* `NoAtoms` is Mathlib's class "there is no atom", which gives `μ {x} = 0` by
-  `Measure.isAtom_singleton_iff`. It is not the class `NullSingletonClass` of measures whose points
-  are null, so a user of `exists_null_hyperplanes` has to provide `NoAtoms μ` itself.
 * The proof of `exists_null_hyperplanes` needs no separate case for the trivial space.
 * In `exists_slices` the continuity of `c ↦ μ (S ∩ {g ≤ c})` follows from dominated convergence,
   and the three cases of the first cut are in the private lemma `exists_slice`.
@@ -31,11 +28,11 @@ open scoped ENNReal NNReal ContDiff
 
 namespace AlgebraicDesigns
 
-/-- For a finite measure without atoms on a Euclidean space there is a vector `v` such that all the
-hyperplanes orthogonal to `v` are null. -/
+/-- For a finite measure with null points on a Euclidean space there is a vector `v` such that all
+the hyperplanes orthogonal to `v` are null. -/
 theorem exists_null_hyperplanes {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [IsFiniteMeasure μ]
-    [NoAtoms μ] : ∃ v : E, ∀ c : ℝ, μ {x | inner ℝ v x = c} = 0 := by
+    [NullSingletonClass μ] : ∃ v : E, ∀ c : ℝ, μ {x | inner ℝ v x = c} = 0 := by
   set κ : Measure E := volume.restrict (ball 0 1) with hκ
   have hκ0 : κ ≠ 0 := by
     rw [hκ, Ne, Measure.restrict_eq_zero]
@@ -50,10 +47,7 @@ theorem exists_null_hyperplanes {E : Type*} [NormedAddCommGroup E] [InnerProduct
     have (x : E) : Prod.mk x ⁻¹' diagonal E = {x} := by
       ext y
       simp [eq_comm]
-    exact lintegral_eq_zero_of_ae_eq_zero <| Eventually.of_forall fun x => by
-      have hx : μ {x} = 0 := by_contra fun h =>
-        NoAtoms.not_isAtom {x} (Measure.isAtom_singleton_iff.2 (pos_iff_ne_zero.2 h))
-      simpa [this] using hx
+    exact lintegral_eq_zero_of_ae_eq_zero <| Eventually.of_forall fun x => by simp [this]
   have h0 : (κ.prod (μ.prod μ)) T = 0 := by
     rw [Measure.prod_apply_symm hTm]
     refine lintegral_eq_zero_of_ae_eq_zero ?_

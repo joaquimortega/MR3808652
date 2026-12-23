@@ -83,7 +83,7 @@ def meanZeroSpace (d : ℕ) (M : Set (Rn n)) (t : ℕ) : Submodule ℝ (M → �
     rw [integral_smul, hf0, smul_zero]
 
 /-- The geodesic distance of `M`: the infimum of the lengths of the curves in `M` between two
-points. -/
+points (and `0` if there is no curve of finite length between them). -/
 def geodesicDist (M : Set (Rn n)) (x y : M) : ℝ :=
   (⨅ (γ : ℝ → Rn n) (_ : ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) M ∧ γ 0 = x ∧ γ 1 = y),
     eVariationOn γ (Icc 0 1)).toReal

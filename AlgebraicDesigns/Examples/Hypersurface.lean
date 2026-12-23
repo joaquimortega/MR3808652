@@ -40,14 +40,32 @@ theorem isAlgebraicManifold_ellipsoid {d : ℕ} (hd : 0 < d) {a : Fin (d + 1) �
 /-- The unit sphere is an ellipsoid. -/
 theorem sphere_eq_ellipsoid (d : ℕ) :
     sphere (0 : Rn (d + 1)) 1 = ellipsoid fun _ : Fin (d + 1) ↦ (1 : ℝ) := by
+  ext x
+  simp [ellipsoid, EuclideanSpace.norm_eq]
+
+/-- An ellipsoid is the set of the zeros of its equation. -/
+theorem ellipsoid_eq_zeroSet {d : ℕ} (a : Fin (d + 1) → ℝ) :
+    ellipsoid a = zeroSet fun _ : Unit ↦ ellipsoidPoly a := by
+  ext x
+  simp [ellipsoid, zeroSet, ellipsoidPoly, sub_eq_zero, div_eq_inv_mul]
+
+/-- An ellipsoid of dimension `d ≥ 1` has `t`-designs of `N` points for all `N ≥ C t^d`, and
+this is the right order: a `t`-design has at least `c t^d` points. For `d = 1` these are the
+Chebyshev-type quadrature formulas on the ellipses mentioned in the introduction. -/
+theorem exists_isDesign_ellipsoid {d : ℕ} (hd : 0 < d) {a : Fin (d + 1) → ℝ} (ha : ∀ i, 0 < a i) :
+    (∃ C : ℝ, 0 < C ∧ ∀ t N : ℕ, 1 ≤ N → C * (t : ℝ) ^ d ≤ N →
+      ∃ x : Fin N → ellipsoid a, IsDesign d (ellipsoid a) t x) ∧
+    ∃ c : ℝ, 0 < c ∧ ∀ (t N : ℕ) (x : Fin N → ellipsoid a),
+      IsDesign d (ellipsoid a) t x → c * (t : ℝ) ^ d ≤ N := by
   sorry
 
-/-- An ellipsoid of dimension `d ≥ 1` has `t`-designs of `N` points for all `N ≥ C t^d`. For `d = 1`
-these are the Chebyshev-type quadrature formulas on the ellipses mentioned in the introduction. -/
-theorem exists_isDesign_ellipsoid {d : ℕ} (hd : 0 < d) {a : Fin (d + 1) → ℝ} (ha : ∀ i, 0 < a i) :
+/-- **The conjecture of Korevaar and Meyers** (theorem of Bondarenko, Radchenko and Viazovska,
+reference [6]): there are spherical `t`-designs of `N` points for all `N ≥ C t^d`. -/
+theorem exists_isDesign_sphere {d : ℕ} (hd : 0 < d) :
     ∃ C : ℝ, 0 < C ∧ ∀ t N : ℕ, 1 ≤ N → C * (t : ℝ) ^ d ≤ N →
-      ∃ x : Fin N → ellipsoid a, IsDesign d (ellipsoid a) t x := by
-  sorry
+      ∃ x : Fin N → sphere (0 : Rn (d + 1)) 1, IsDesign d (sphere (0 : Rn (d + 1)) 1) t x := by
+  rw [sphere_eq_ellipsoid]
+  exact (exists_isDesign_ellipsoid hd fun _ ↦ one_pos).1
 
 /-- **The converse of Theorem 2.2 as stated in the paper is false**: the bounded component of the
 curve `y² = x³ - x` has `t`-designs of `N` points for all `N ≥ C t`, but it is not cut out by

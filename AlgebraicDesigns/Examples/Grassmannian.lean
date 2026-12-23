@@ -54,7 +54,23 @@ theorem isAlgebraicManifold_grassmannian {k m : ℕ} (hk : k ≤ m) :
 /-- The Grassmannian is the set of all the common zeros of its equations. -/
 theorem grassmannian_eq_zeroSet (k m : ℕ) :
     grassmannian k m = zeroSet (grassmannianPoly k m) := by
-  sorry
+  ext x
+  constructor
+  · rintro ⟨h1, h2, h3⟩ i
+    rcases i with ⟨i, j⟩ | ⟨i, j⟩ | u
+    · have := congrFun (congrFun h1 i) j
+      simp [grassmannianPoly, entryPoly, toMatrix] at this ⊢; linarith
+    · have := congrFun (congrFun h2 i) j
+      simp [grassmannianPoly, entryPoly, toMatrix, Matrix.mul_apply] at this ⊢; linarith
+    · simp [grassmannianPoly, entryPoly, toMatrix, Matrix.trace] at h3 ⊢; linarith
+  · intro h
+    refine ⟨?_, ?_, ?_⟩
+    · ext i j; have := h (.inl (i, j))
+      simp [grassmannianPoly, entryPoly, toMatrix] at this ⊢; linarith
+    · ext i j; have := h (.inr (.inl (i, j)))
+      simp [grassmannianPoly, entryPoly, toMatrix, Matrix.mul_apply] at this ⊢; linarith
+    · have := h (.inr (.inr ()))
+      simp [grassmannianPoly, entryPoly, toMatrix, Matrix.trace] at this ⊢; linarith
 
 /-- **Designs in the Grassmannian**: there are `t`-designs in `G(k, ℝᵐ)` with `N` points for all
 `N ≥ C t^{k(m-k)}`, and a `t`-design has at least `c t^{k(m-k)}` points. -/

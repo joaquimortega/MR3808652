@@ -33,6 +33,12 @@ theorem theorem2_2 [Finite ι] (hM : IsAlgebraicManifold d p M) :
       ∃ x : Fin N → M, IsDesign d M t x := by
   sorry
 
+/-- **Theorem 2.2** in terms of the dimension of `𝒫_t(M)`: there are `t`-designs with `N` points
+for all `N ≥ C dim 𝒫_t(M)`. -/
+theorem exists_isDesign_of_dimPoly_le [Finite ι] (hM : IsAlgebraicManifold d p M) :
+    ∃ C : ℝ, 0 < C ∧ ∀ t N : ℕ, C * dimPoly M t ≤ N → ∃ x : Fin N → M, IsDesign d M t x := by
+  sorry
+
 /-- **Theorem 2.2** with the hypotheses as in the paper: `M` is the set of all the common zeros of
 `p₁, …, p_r`. -/
 theorem theorem2_2_zeroSet {r : ℕ} (p : Fin r → MvPolynomial (Fin n) ℝ)

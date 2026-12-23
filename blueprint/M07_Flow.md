@@ -10,7 +10,7 @@ Suppose `f ≠ 0` in `Ω`. On `∂Ω` also `f(x) ≠ 0`. The set `Z = {x ∈ clo
 **`dist_integralCurve_le`**: `dist_le_of_approx_trajectories_ODE_of_mem` with `v = F`, `s = S`, `f = γ`, `g = γ'`, `ε_f = 0`, `ε_g = ε`.
 ## `Flow/Moving`
 **`exists_gradientFlow`.** For `f ∈ 𝒫_t⁰` let `s(f)` be a polynomial of degree `≤ t` with restriction `f`, linear in `f` (a linear right inverse of the restriction, `LinearMap.exists_rightInverse_of_surjective`). `H_f(x) = ∇_M s(f)(x)`, `x ∈ M`; by M02 it is `V(s(f))(x)/W(x)`.
-1. *`∇_MP` depends only on `P|_M`*: `V` is linear, so it is enough that `P|_M = 0` implies `∇_MP = 0` on `M`: `abs_polyFun_sub_le` does not give this; use the chart: `P∘g = 0`, so `D(P∘g)(0) = 0` and `IsGraphChart.norm_tangentialGradient_le`.
+1. *`∇_MP` depends only on `P|_M`*: `tangentialGradient_congr` (M03).
 2. *Field*: `X_f(x) = H_f(x)/max(|H_f(x)|,ε)` on `M` (extended by `0`, as a function on `ℝⁿ`). `|X_f| ≤ 1`. The map `v ↦ v/max(|v|,ε)` is Lipschitz with constant `2/ε`: (`|v/m - v'/m'| ≤ |v-v'|/m + |v'||1/m-1/m'| ≤ |v-v'|/ε + |m-m'|/m`). `H_f` is Lipschitz on the compact `M`: polynomials are Lipschitz on bounded convex sets and `W ≥ w_0 > 0`.
    (SIMPLIFICATION: in the paper `U_ε` is smooth; `max(·,ε)` is enough, because Lipschitz fields have unique integral curves.)
 3. *Tangency*: `X_f(x) ∈ T_xM = range Dg(0)`: `X_f(x) = Dg(0)w`, `g(hw) ∈ M` for small `h`, `|x + hX_f(x) - g(hw)| = o(h)`.
@@ -20,9 +20,9 @@ Suppose `f ≠ 0` in `Ω`. On `∂Ω` also `f(x) ≠ 0`. The set `Z = {x ∈ clo
 6. *Derivative of `P` along the curve*: `d/ds P(y(s)) = ⟨∇P(y),X_f(y)⟩ = ⟨∇_MP(y),X_f(y)⟩` (as `X_f(y) ∈ T_yM`) `= |∇_MP|²/max(|∇_MP|,ε)`.
 **`lemma3_3`.** `K` of `corollary2_6`, `c_1,c_2,N_0` of `proposition2_3`. `ε = 1/(2K)`. `c_2' = (6K²+4)c_2`, `A_1` the constant `A` of `corollary2_6` for `c_2'`. `A = max(A_1,N_0,1)`. `t = 0`: `𝒫_0⁰ = 0`, `∇_MP = 0`, so the hypothesis `∫ = 1` is false; take `x` constant (continuous). `t ≥ 1`: `N ≥ A ≥ N_0`; partition `R` with `R_i ⊆ B(z_i,ρ)`, `ρ = c_2N^{-1/d}`; `x_i = z_i` (`z_i ∈ R_i`, by the inner ball).
 `s_0 = 6K²ρ`, `x_i(f) = y_f(z_i,s_0)` with `T = s_0`. Continuity: `continuous_pi`.
-Let `∫|∇_MP| = 1`, `P|_M = f`.
-1. *Start*: as in (5), `|(1/N)ΣP(z_i)| = |(1/N)Σ_i P(z_i) - ∫P| ≤ (1/N)Σ_i 2ρ|∇_MP(x_i')|` with `x_i'` in the geodesic ball `B(z_i,4ρ)` (lemma recorded in M06). `R_i' = R_i ∪ {x_i'}` is closed, of measure `1/N` (points are null, `d > 0`), with null intersections, contained in `B(z_i,c_2'N^{-1/d})`: `corollary2_6` for `R'` gives `≤ 2ρK`.
+Let `∫|∇_MP| = 1`, `P|_M = f`. `P` has no bound for its degree: replace it by `s(f)`, of degree `≤ t`, with the same restriction and the same `∇_M` (`tangentialGradient_congr`).
+1. *Start*: as in (5), `|(1/N)ΣP(z_i)| = |(1/N)Σ_i P(z_i) - ∫P| ≤ (1/N)Σ_i 2ρ|∇_MP(x_i')|` with `x_i'` at distance `≤ 3ρ` from `z_i` (`exists_sum_integral_sub_le`). `R_i' = R_i ∪ {x_i'}` is an area regular partition (`IsAreaRegularPartition.union_singleton`, `nullSingletonClass_normVol`), contained in `B(z_i,c_2'N^{-1/d})`: `corollary2_6` for `R'` gives `≤ 2ρK`.
 2. *Speed*: for `s ∈ [0,s_0]`, `y_i(s)` is at geodesic distance `≤ s ≤ s_0` from `z_i` (`geodesicDist_le_of_lipschitzOnWith`), so `R_i'' = R_i ∪ {y_i(s)} ⊆ B(z_i,(6K²+1)ρ + …)`, and `corollary2_6` gives `(1/N)Σ|∇_MP(y_i(s))| ≥ 1/K`. As `v²/max(v,ε) ≥ v - ε` for `v ≥ 0`: `d/ds[(1/N)ΣP(y_i(s))] ≥ 1/K - ε = 1/(2K)`.
 3. *Conclusion*: `(1/N)ΣP(x_i(f)) ≥ s_0/(2K) - 2ρK = 3Kρ - 2Kρ = Kρ > 0` (mean value inequality for the function of `s`: `image_le_of_deriv…`, `Convex.mul_sub_le_image_sub_of_le_deriv` or the version with `HasDerivWithinAt`).
 4. *Kernel*: `∫P·Σ_iK(x_i(f),·) = Σ_iP(x_i(f))` from the reproducing property (`IsKernel.reproducing`, after exchanging sum and integral; `polyFun M P = f ∈ 𝒫_t⁰`, integrability by continuity on the compact `M`).
-NOTEBOOK: the paper removes from `R_i` the points `x_j'` (then `R_i'` is not closed and the ball `B(c_1')` must avoid them). It is enough to add `x_i'` to `R_i`.
+NOTEBOOK: the paper removes from `R_i` the points `x_j'` (then `R_i'` is not closed and the ball `B(c_1')` must avoid them). It is enough to add `x_i'` to `R_i`. Also, `A` must be the constant of Corollary 2.6 for `c_2'`, which depends on `K_M`; this is possible because `K_M` does not depend on `c_2`.
