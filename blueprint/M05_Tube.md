@@ -15,3 +15,7 @@ NOTEBOOK: the lemma is false for small `t`: `X` can have other components, also 
 2. For `|w_j| ≤ η/2`: `norm_rpow_le_lintegral_openPolydisc` with `δ = η/2`, `q = 1`: `(π(η/2)²)^d|F(w)| ≤ ∫_{|ζ_j|<η}|F|dA`.
 3. *From the polydisc to `X`*: for measurable `S ⊆ polydisc`, `∫_S|P(G(w))|dA(w) ≤ κ^{-1}∫_{G(S)}|P|dμH[2d]`: the map `z ↦ P_ℂ(z - toCn x)` is `1`-Lipschitz (`norm_complexifyCLM_le`) and is the inverse of `G` on the polydisc. This is in the proof of `lemma8` of MR3805019, and the real version is `exists_lintegral_chart_le` in `RealSampling/Geometry/Volume`.
 Together: `‖∇_MP(x)‖ ≤ (2/η)(π(η/2)²)^{-d}κ^{-1}∫_E|P|dμH[2d] = Ct^{2d+1}∫_E|P|`. (If the integral is `∞` there is nothing to prove; it is not, but this is not needed.)
+
+## Implementation notes
+* `exists_complexZeroSet_subset` is in `MZ/LocalComplexification`. The image of the differential of the chart is identified with `N^⊥` by `IsAlgebraicManifold.tangentSpaceAt_eq` (M02) and `IsGraphChart.tangentSpaceAt_eq`.
+* `exists_cauchy`: Cauchy's estimate is applied with radius `δ = 1/(8(d+1)t)` in the parameters, and the sub-mean-value inequality on the polydisc of radius `δ` around each such point, inside the polydisc of radius `2δ`.

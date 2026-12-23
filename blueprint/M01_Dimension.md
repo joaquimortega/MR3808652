@@ -20,3 +20,9 @@ The hypothesis `M = zeroSet p` is not used, only `M ⊆ zeroSet p`.
 the `d`-th forward difference of `P` is the constant `d!·lead(P)` (Mathlib: `Polynomial.fwdDiff_iter_degree_eq_factorial`, or `fwdDiff_iter…`), and it is an integer combination of values of `P`. Put `δ = d!·lead(P)`; `δ > 0` because the leading coefficient is positive. Then `P(t) - δt^d/d!` has degree `< d`, so it is `O(t^{d-1})` for `t ≥ t_1`; for the finitely many `1 ≤ t < t_1` enlarge `C`.
 For `d = 0`: `P` constant, the difference is zero for large `t`. (`t^d / t` is the notation for `t^{d-1}`.)
 NOTEBOOK: the paper writes `deg(M)t^d + O(t^{d-1})`, without `1/d!`.
+
+## Implementation notes
+* Step 3: the height of the maximal ideal is `TauCeti.height_eq_ringKrullDim_of_isMaximal`; no Noether normalization.
+* Step 4: Taylor's formula is `MvPolynomial.eval_sub_eval_sub_sum_pderiv_mem_sq` (Tau Ceti) applied over the ring of polynomials; `𝔪_a` is `MvPolynomial.vanishingIdeal ℝ {a}`. Instead of expanding `x_j - a_j` in a basis, one shows that the preimage in `ℝⁿ` of `(ℓ) + 𝔪²` under `v ↦ ⟨v, x - a⟩` contains the gradients and their orthogonal complement, so it is everything.
+* `exists_degree`: the error term is bounded with `Polynomial.isBigO_atTop_of_degree_le`, uniformly for `t ≥ 1`.
+* New public lemma `apply_eq_sum_mul_apply_single` (also used by `MZ/LocalComplexification`).

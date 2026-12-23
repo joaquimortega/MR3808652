@@ -22,6 +22,8 @@ paper the factor `1 / d!` is missing.) See `blueprint/M01_Dimension.md`.
 * SIMPLIFICATION: in the proof of `hasAlgebraicDimLE`, the height of a maximal ideal of a domain of
   finite type is `TauCeti.height_eq_ringKrullDim_of_isMaximal`; no Noether normalization is needed
   here. Only `M ⊆ zeroSet p` is used of the equality `M = zeroSet p`.
+* The first order formula of Taylor modulo the square of the ideal of a point is
+  `MvPolynomial.eval_sub_eval_sub_sum_pderiv_mem_sq` of Tau Ceti.
 -/
 
 open MeasureTheory Metric Set Filter Topology RealSampling
@@ -109,18 +111,14 @@ private lemma exists_mem_forall_evalAt_eq_zero (M : Set (Rn n))
   rw [map_mul] at h0
   exact (mul_ne_zero hfa ha) h0
 
-/-- The ideal of the polynomials that vanish at the point `a`. -/
-private def pointIdeal (a : Rn n) : Ideal (MvPolynomial (Fin n) ℝ) :=
-  RingHom.ker (MvPolynomial.eval fun i ↦ a i)
-
-/-- `pointIdeal a` is maximal. -/
-private lemma isMaximal_pointIdeal (a : Rn n) : (pointIdeal a).IsMaximal :=
-  RingHom.ker_isMaximal_of_surjective _ fun r ↦ ⟨MvPolynomial.C r, by simp⟩
+/-- The maximal ideal of the polynomials that vanish at the point `a`. -/
+private abbrev pointIdeal (a : Rn n) : Ideal (MvPolynomial (Fin n) ℝ) :=
+  MvPolynomial.vanishingIdeal ℝ {(a : Fin n → ℝ)}
 
 /-- The polynomial `x_j - a_j` vanishes at `a`. -/
 private lemma X_sub_C_mem_pointIdeal (a : Rn n) (j : Fin n) :
     (MvPolynomial.X j - MvPolynomial.C (a j) : MvPolynomial (Fin n) ℝ) ∈ pointIdeal a := by
-  simp [pointIdeal, RingHom.mem_ker]
+  simp
 
 /-- The linear form `x ↦ ⟨v, x - a⟩` as a polynomial, linearly in `v`. -/
 private def linForm (a : Rn n) : Rn n →ₗ[ℝ] MvPolynomial (Fin n) ℝ where
@@ -136,39 +134,18 @@ private lemma linForm_mem_pointIdeal (a v : Rn n) : linForm a v ∈ pointIdeal a
 private lemma sub_taylor_mem_pointIdeal_sq (a : Rn n) (f : MvPolynomial (Fin n) ℝ) :
     f - MvPolynomial.C (evalAt f a) - ∑ j, MvPolynomial.C (evalAt (MvPolynomial.pderiv j f) a) *
       (MvPolynomial.X j - MvPolynomial.C (a j)) ∈ pointIdeal a ^ 2 := by
-  induction f using MvPolynomial.induction_on with
-  | C c => simp [evalAt]
-  | add p q hp hq =>
-    convert add_mem hp hq using 1
-    simp only [evalAt, map_add, add_mul, Finset.sum_add_distrib]; ring
-  | mul_X p i hp =>
-    set T := ∑ j, MvPolynomial.C (evalAt (MvPolynomial.pderiv j p) a) *
-      (MvPolynomial.X j - MvPolynomial.C (a j)) with hT
-    have hTm : T ∈ pointIdeal a :=
-      Ideal.sum_mem _ fun j _ ↦ Ideal.mul_mem_left _ _ (X_sub_C_mem_pointIdeal a j)
-    have h1 := Ideal.mul_mem_right (MvPolynomial.X i) _ hp
-    have h2 : T * (MvPolynomial.X i - MvPolynomial.C (a i)) ∈ pointIdeal a ^ 2 := by
-      rw [pow_two]; exact Ideal.mul_mem_mul hTm (X_sub_C_mem_pointIdeal a i)
-    convert add_mem h1 h2 using 1
-    have h3 : ∑ j, MvPolynomial.C (evalAt (MvPolynomial.pderiv j (p * MvPolynomial.X i)) a) *
-        (MvPolynomial.X j - MvPolynomial.C (a j)) = MvPolynomial.C (a i) * T +
-          MvPolynomial.C (evalAt p a) * (MvPolynomial.X i - MvPolynomial.C (a i)) := by
-      have : ∀ j, evalAt (MvPolynomial.pderiv j (p * MvPolynomial.X i)) a =
-          a i * evalAt (MvPolynomial.pderiv j p) a + if i = j then evalAt p a else 0 := by
-        intro j
-        by_cases hij : i = j
-        · subst hij; simp [evalAt, Derivation.leibniz]; ring
-        · simp [evalAt, Derivation.leibniz, MvPolynomial.pderiv_X, hij]
-      simp only [this, map_add, map_mul, add_mul, Finset.sum_add_distrib, hT, Finset.mul_sum,
-        mul_assoc]
-      congr 1
-      rw [Finset.sum_eq_single i]
-      · simp
-      · intro b _ hb; simp [Ne.symm hb]
-      · simp
-    rw [h3]
-    simp only [evalAt, map_mul, MvPolynomial.eval_X]
-    ring
+  set φ : ℝ →+* MvPolynomial (Fin n) ℝ := MvPolynomial.C
+  have hX : ∀ g, MvPolynomial.eval MvPolynomial.X (MvPolynomial.map φ g) = g := fun g ↦ by
+    rw [MvPolynomial.eval_map]
+    exact MvPolynomial.eval₂_eta g
+  have hC : ∀ g, MvPolynomial.eval (fun j ↦ φ (a j)) (MvPolynomial.map φ g) = φ (evalAt g a) :=
+    fun g ↦ by
+      rw [MvPolynomial.eval_map]
+      exact (MvPolynomial.eval₂_comp φ _ g).symm
+  have := MvPolynomial.eval_sub_eval_sub_sum_pderiv_mem_sq (MvPolynomial.map φ f)
+    (I := pointIdeal a) (a := fun j ↦ φ (a j)) (b := MvPolynomial.X) (s := Finset.univ)
+    (fun _ _ _ ↦ Finset.mem_univ _) fun j _ ↦ X_sub_C_mem_pointIdeal a j
+  simpa only [MvPolynomial.pderiv_map, hX, hC] using this
 
 /-- The linear forms in the normal and the tangent directions generate the maximal ideal of `a`
 modulo its square: if `J` contains the square of this ideal, the polynomials `p i` and the forms
@@ -198,7 +175,7 @@ private lemma map_pointIdeal_le {B : Type*} [CommRing B] [Algebra ℝ B]
   have h3 : T = ⊤ :=
     top_le_iff.1 (W.sup_orthogonal_of_hasOrthogonalProjection ▸ sup_le h1 horth)
   refine Ideal.map_le_iff_le_comap.2 fun f hf ↦ ?_
-  have h4 : evalAt f a = 0 := hf
+  have h4 : evalAt f a = 0 := (MvPolynomial.mem_vanishingIdeal_singleton_iff _ _).1 hf
   have h5 := add_mem (htaylor f) ((hT _).1 (h3 ▸ Submodule.mem_top :
     gradient (evalAt f) a ∈ T))
   rwa [h4, map_zero, sub_zero, map_sub, sub_add_cancel] at h5
@@ -209,25 +186,21 @@ theorem IsAlgebraicManifold.hasAlgebraicDimLE (hM : IsAlgebraicManifold d p M) :
   refine ringKrullDim_quotient_le_of_minimalPrimes _ _ fun q hq ↦ ?_
   have hqp : q.IsPrime := hq.1.1
   obtain ⟨a, haM, ha⟩ := exists_mem_forall_evalAt_eq_zero M q hq
-  have hqa : q ≤ pointIdeal a := fun f hf ↦ ha f hf
+  have hqa : q ≤ pointIdeal a := fun f hf ↦
+    (MvPolynomial.mem_vanishingIdeal_singleton_iff _ _).2 (ha f hf)
   set B := MvPolynomial (Fin n) ℝ ⧸ q
   set π : MvPolynomial (Fin n) ℝ →ₐ[ℝ] B := Ideal.Quotient.mkₐ ℝ q
   have hπs : Function.Surjective π := Ideal.Quotient.mkₐ_surjective ℝ q
   have hπ0 : ∀ f ∈ q, π f = 0 := fun f hf ↦ Ideal.Quotient.eq_zero_iff_mem.2 hf
   set m : Ideal B := (pointIdeal a).map π
   have hm : m.IsMaximal := by
-    have := isMaximal_pointIdeal a
     refine Ideal.IsMaximal.map_of_surjective_of_ker_le hπs ?_
     exact le_of_eq_of_le (Ideal.Quotient.mkₐ_ker ℝ q) hqa
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height m (Localization.AtPrime m) |>.trans
     (TauCeti.height_eq_ringKrullDim_of_isMaximal ℝ m) |>.symm]
   -- a basis of the orthogonal complement of the gradients, and the corresponding linear forms
   set W := Submodule.span ℝ (range fun i ↦ gradient (evalAt (p i)) a)
-  have hW : Module.finrank ℝ Wᗮ = d := by
-    have h1 := W.finrank_add_finrank_orthogonal
-    have h2 : Module.finrank ℝ W + d = n := hM.finrank_normal a haM
-    rw [finrank_euclideanSpace_fin] at h1
-    omega
+  have hW : Module.finrank ℝ Wᗮ = d := hM.finrank_orthogonal_span_gradient haM
   let b := Module.finBasisOfFinrankEq ℝ Wᗮ hW
   set s : Set B := range fun k ↦ π (linForm a (b k))
   have hsf : s.Finite := finite_range _
@@ -249,6 +222,12 @@ theorem IsAlgebraicManifold.hasAlgebraicDimLE (hM : IsAlgebraicManifold d p M) :
   exact h3 (b.span_eq ▸ Submodule.mem_top : (⟨v, hv⟩ : Wᗮ) ∈ _)
 
 /-! ### The lower bound for the dimension -/
+
+/-- The coordinates of the value of a linear map in terms of its matrix. -/
+theorem apply_eq_sum_mul_apply_single (L : Rn n →L[ℝ] Rn d) (x : Rn n) (i : Fin d) :
+    L x i = ∑ j, x j * L (EuclideanSpace.single j 1) i := by
+  conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr x, map_sum]
+  simp
 
 /-- Some linear image in `ℝ^d` of a nonempty `d`-dimensional submanifold contains a ball. -/
 private lemma exists_ball_subset_image (hs : IsSmoothSubmanifold d M) (hne : M.Nonempty) :
@@ -299,10 +278,7 @@ theorem choose_le_dimPoly (hs : IsSmoothSubmanifold d M) (hne : M.Nonempty) (t :
     ∑ j, MvPolynomial.C (L (EuclideanSpace.single j 1) i) * MvPolynomial.X j
   have hqe : ∀ (x : Rn n) i, MvPolynomial.eval (fun j ↦ x j) (q i) = L x i := by
     intro x i
-    have h1 : x = ∑ j, x j • EuclideanSpace.single j (1 : ℝ) := by
-      conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr x]
-      simp
-    conv_rhs => rw [h1, map_sum]
+    rw [apply_eq_sum_mul_apply_single]
     simp [q, mul_comm]
   have hqd : ∀ i, (q i).totalDegree ≤ 1 := fun i ↦ by
     refine MvPolynomial.totalDegree_finsetSum_le fun j _ ↦ ?_
@@ -415,27 +391,20 @@ private lemma exists_abs_sub_leadingTerm_le
     rw [← hdeg]
     refine degree_sub_lt_left (by rw [hdeg, h1]) (fun h ↦ by simp [h] at hdeg) ?_
     rw [leadingCoeff_C_mul_X_pow]
-  have hdegX : (X ^ d : ℝ[X]).degree = d := degree_X_pow d
   have hDX : (D * X).degree ≤ (X ^ d : ℝ[X]).degree := by
-    rw [degree_mul, degree_X, hdegX]
+    rw [degree_mul, degree_X, degree_X_pow]
     exact Nat.WithBot.add_one_le_of_lt hDd
-  obtain ⟨L, hL⟩ : ∃ L : ℝ,
-      Tendsto (fun x ↦ (D * X).eval x / (X ^ d : ℝ[X]).eval x) atTop (𝓝 L) := by
-    rcases hDX.lt_or_eq with h | h
-    · exact ⟨0, div_tendsto_atTop_zero_of_degree_lt h⟩
-    · exact ⟨_, div_tendsto_atTop_leadingCoeff_div_of_degree_eq h⟩
-  have hu : Tendsto (fun k : ℕ ↦ |((N k : ℝ) - l * (k : ℝ) ^ d) * k / (k : ℝ) ^ d|) atTop
-      (𝓝 |L|) := by
-    refine ((hL.comp tendsto_natCast_atTop_atTop).congr' ?_).abs
+  have hO : (fun k : ℕ ↦ ((N k : ℝ) - l * (k : ℝ) ^ d) * k) =O[atTop] fun k ↦ (k : ℝ) ^ d := by
+    refine ((isBigO_atTop_of_degree_le _ _ hDX).comp_tendsto
+      tendsto_natCast_atTop_atTop).congr' ?_ (.of_forall fun k ↦ by simp)
     filter_upwards [hR] with k hk
     simp [hD, hk]
-  obtain ⟨B, hB⟩ := hu.bddAbove_range
+  obtain ⟨B, -, hB⟩ := Asymptotics.bound_of_isBigO_nat_atTop hO
   refine ⟨B, fun t ht ↦ ?_⟩
   have ht0 : (0 : ℝ) < t := by exact_mod_cast ht
-  have h1 := hB (mem_range_self t)
-  beta_reduce at h1
-  rw [abs_div, abs_mul, abs_of_pos ht0, abs_of_pos (pow_pos ht0 d),
-    div_le_iff₀ (by positivity)] at h1
+  have h1 := hB (pow_ne_zero d ht0.ne')
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_pos ht0,
+    abs_of_pos (pow_pos ht0 d)] at h1
   rw [← mul_div_assoc, le_div_iff₀ ht0]
   exact h1
 

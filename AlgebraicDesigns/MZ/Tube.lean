@@ -7,7 +7,7 @@ module
 
 public import AlgebraicDesigns.MZ.LocalComplexification
 public import AlgebraicDesigns.Geometry.Volume
-public import RealSampling.Tube.Majorant
+public import RealSampling.Tube.TubeEstimate
 
 /-!
 # The integral on a tubular domain of the complexification
@@ -40,7 +40,7 @@ variable {n d : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin n) ℝ} {M : Set
 /-- The charts of the finite cover of `M` used in the tube estimate: for large `k` the points of the
 tube of radius `1 / k` are in the polydiscs of finitely many complex charts, with imaginary parts
 of the parameters at most `1 / k`. -/
-private theorem exists_cover (hM : IsAlgebraicManifold d p M) :
+private lemma exists_cover (hM : IsAlgebraicManifold d p M) :
     ∃ ρ : ℝ, 0 < ρ ∧ ∀ R' : ℝ, 0 < R' →
       ∃ (t : Finset (Rn n)) (P : Rn n → Rn n →L[ℝ] Rn d) (g : Rn n → Rn d → Rn n)
         (G : Rn n → Cn d → Cn n), (∀ a ∈ t, a ∈ M ∧ IsComplexChart M a ρ (P a) (g a) (G a)) ∧
@@ -95,7 +95,7 @@ private theorem exists_cover (hM : IsAlgebraicManifold d p M) :
     exact (norm_imPart_le _).trans (by rwa [← dist_eq_norm])
 
 /-- The integral on the image of a `2`-Lipschitz map for the Hausdorff measure. -/
-private theorem setLIntegral_hausdorff_image_le {G : Cn d → Cn n} {T : Set (Cn d)}
+private lemma setLIntegral_hausdorff_image_le {G : Cn d → Cn n} {T : Set (Cn d)}
     (hT : MeasurableSet T) (hG : LipschitzOnWith 2 G T) {s : ℝ} (hs : 0 ≤ s) {H : Cn n → ℝ≥0∞}
     (hH : Measurable H) :
     ∫⁻ z in G '' T, H z ∂Measure.hausdorffMeasure s ≤
@@ -112,7 +112,7 @@ private theorem setLIntegral_hausdorff_image_le {G : Cn d → Cn n} {T : Set (Cn
   rw [lintegral_smul_measure, lintegral_map' hH.aemeasurable hGm, smul_eq_mul]
 
 /-- The Hausdorff measure of dimension `2 d` on `ℂ^d` is a multiple of Lebesgue measure. -/
-private theorem exists_hausdorffMeasure_eq_smul_volume_complex (d : ℕ) :
+private lemma exists_hausdorffMeasure_eq_smul_volume_complex (d : ℕ) :
     ∃ κ : ℝ≥0, 0 < κ ∧ (Measure.hausdorffMeasure (2 * d) : Measure (Cn d)) = κ • volume := by
   have h : (2 * d : ℝ) = Module.finrank ℝ (Cn d) := by
     rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
@@ -125,12 +125,12 @@ private theorem exists_hausdorffMeasure_eq_smul_volume_complex (d : ℕ) :
     Measure.isAddLeftInvariant_eq_smul _ _⟩
 
 /-- A polynomial is continuous on `ℂⁿ`. -/
-private theorem continuous_cEval (Q : MvPolynomial (Fin n) ℝ) : Continuous (cEval (m := n) Q) :=
+private lemma continuous_cEval (Q : MvPolynomial (Fin n) ℝ) : Continuous (cEval (m := n) Q) :=
   continuous_iff_continuousAt.2 fun _ ↦ (analyticAt_cEval analyticAt_id Q).continuousAt
 
 /-- The integral of `|Q|` on the image of a tube of parameters, from the estimate of the integral
 in the parameters. -/
-private theorem setLIntegral_image_tube_le {a : Rn n} {ρ R B : ℝ} {P : Rn n →L[ℝ] Rn d}
+private lemma setLIntegral_image_tube_le {a : Rn n} {ρ R B : ℝ} {P : Rn n →L[ℝ] Rn d}
     {g : Rn d → Rn n} {G : Cn d → Cn n} (hc : IsComplexChart M a ρ P g G) (hRρ : R ≤ ρ)
     {κ : ℝ≥0} (hκ : (Measure.hausdorffMeasure (2 * d) : Measure (Cn d)) = κ • volume)
     {k : ℕ} (Q : MvPolynomial (Fin n) ℝ) (Htube : ∫ w in tube d R 2 k, ‖cEval Q (G w)‖ ≤ B) :
@@ -160,7 +160,7 @@ private theorem setLIntegral_image_tube_le {a : Rn n} {ρ R B : ℝ} {P : Rn n �
   exact ENNReal.ofReal_le_ofReal Htube
 
 /-- Lemma 3.1 with the Riemannian volume `vol` of `M`: Theorem 10 of MR3805019 for `q = 1`. -/
-private theorem exists_setLIntegral_complexTube_le (hM : IsAlgebraicManifold d p M) :
+private lemma exists_setLIntegral_complexTube_le (hM : IsAlgebraicManifold d p M) :
     ∃ (C : ℝ) (k₀ : ℕ), 0 ≤ C ∧ 1 ≤ k₀ ∧ ∀ k : ℕ, k₀ ≤ k → ∀ Q : MvPolynomial (Fin n) ℝ,
       Q.totalDegree ≤ k →
         ∫⁻ z in complexTube p M (1 / k), ‖cEval Q z‖ₑ ∂Measure.hausdorffMeasure (2 * d) ≤
@@ -227,7 +227,7 @@ theorem lemma3_1 (hM : IsAlgebraicManifold d p M) :
 
 /-- The integral on a set of parameters in the polydisc of a chart is at most the integral on its
 image: the chart has a `1`-Lipschitz inverse. -/
-private theorem setLIntegral_chart_le_image {a : Rn n} {ρ : ℝ} {P : Rn n →L[ℝ] Rn d}
+private lemma setLIntegral_chart_le_image {a : Rn n} {ρ : ℝ} {P : Rn n →L[ℝ] Rn d}
     {g : Rn d → Rn n} {G : Cn d → Cn n} (hc : IsComplexChart M a ρ P g G) {E : Set (Cn d)}
     (hE : MeasurableSet E) (hEρ : E ⊆ polydisc d ρ) {s : ℝ} (hs : 0 ≤ s) (H : Cn n → ℝ≥0∞) :
     ∫⁻ w in E, H (G w) ∂Measure.hausdorffMeasure s ≤
@@ -268,7 +268,7 @@ private theorem setLIntegral_chart_le_image {a : Rn n} {ρ : ℝ} {P : Rn n →L
 /-- The sub-mean-value inequality in the polydisc of radius `δ` around `w`, transported to the
 complexification: a bound of `|Q|` at `G w` by the integral of `|Q|` on a set containing the image
 of the polydisc of radius `2 δ`. -/
-private theorem norm_cEval_chart_le {a : Rn n} {ρ δ : ℝ} {P : Rn n →L[ℝ] Rn d}
+private lemma norm_cEval_chart_le {a : Rn n} {ρ δ : ℝ} {P : Rn n →L[ℝ] Rn d}
     {g : Rn d → Rn n} {G : Cn d → Cn n} (hc : IsComplexChart M a ρ P g G) (hδ : 0 < δ)
     (hδρ : 2 * δ ≤ ρ) {κ : ℝ≥0} (hκ0 : 0 < κ)
     (hκ : (Measure.hausdorffMeasure (2 * d) : Measure (Cn d)) = κ • volume)
@@ -311,7 +311,7 @@ private theorem norm_cEval_chart_le {a : Rn n} {ρ δ : ℝ} {P : Rn n →L[ℝ]
 
 /-- **Cauchy's estimate** for the differential at `0` of a polynomial read in a chart, from a bound
 of its holomorphic extension on the polydisc of radius `δ`. -/
-private theorem norm_fderiv_eval_chart_le {a : Rn n} {ρ δ B : ℝ} {P : Rn n →L[ℝ] Rn d}
+private lemma norm_fderiv_eval_chart_le {a : Rn n} {ρ δ B : ℝ} {P : Rn n →L[ℝ] Rn d}
     {g : Rn d → Rn n} {G : Cn d → Cn n} (hc : IsComplexChart M a ρ P g G) (hρ : 0 < ρ)
     (hδ : 0 < δ) (hδρ : δ ≤ ρ) (hB : 0 ≤ B) (Q : MvPolynomial (Fin n) ℝ)
     (hQ : ∀ w : Cn d, (∀ j, ‖w j‖ ≤ δ) → ‖cEval Q (G w)‖ ≤ B) :
@@ -373,7 +373,7 @@ private theorem norm_fderiv_eval_chart_le {a : Rn n} {ρ δ B : ℝ} {P : Rn n �
 
 /-- The image by a chart at `x` of the polydisc of radius `2 δ` is in the ball of the
 complexification of radius `1 / t` around `x`, if `(d + 1) 2 δ = 1 / (4 t)`. -/
-private theorem image_openPolydisc_subset {a : Rn n} {ρ δ t : ℝ} {P : Rn n →L[ℝ] Rn d}
+private lemma image_openPolydisc_subset {a : Rn n} {ρ δ t : ℝ} {P : Rn n →L[ℝ] Rn d}
     {g : Rn d → Rn n} {G : Cn d → Cn n} (hc : IsComplexChart M a ρ P g G) (hρ : 0 < ρ)
     (hGX : G '' polydisc d ρ ⊆ complexZeroSet p) (hδ : 0 < δ) (hδρ : 2 * δ ≤ ρ) (ht : 0 < t)
     (hδt : ((d : ℝ) + 1) * (2 * δ) = 1 / (4 * t)) :
@@ -399,7 +399,7 @@ private theorem image_openPolydisc_subset {a : Rn n} {ρ δ t : ℝ} {P : Rn n �
   linarith
 
 /-- Cauchy's inequality for large `t`. -/
-private theorem exists_cauchy_of_le (hM : IsAlgebraicManifold d p M) :
+private lemma exists_cauchy_of_le (hM : IsAlgebraicManifold d p M) :
     ∃ (C : ℝ) (t₀ : ℕ), 0 < C ∧ 1 ≤ t₀ ∧ ∀ t : ℕ, t₀ ≤ t →
       ∀ (P : MvPolynomial (Fin n) ℝ) (x : M),
         ENNReal.ofReal ‖tangentialGradient M P x‖ ≤

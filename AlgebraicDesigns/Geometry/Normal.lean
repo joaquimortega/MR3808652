@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AlgebraicDesigns.Defs
-public import RealSampling.Geometry.Volume
+public import RealSampling.Geometry.Charts
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -62,9 +62,10 @@ private lemma hasFDerivAt_evalAt (P : MvPolynomial (Fin n) ℝ) (x : Rn n) :
       have h5 : ∀ j, evalAt (MvPolynomial.pderiv j (p * MvPolynomial.X i)) x =
           x i * evalAt (MvPolynomial.pderiv j p) x + if i = j then evalAt p x else 0 := by
         intro j
-        by_cases hij : i = j
-        · subst hij; simp [evalAt, Derivation.leibniz]; ring
-        · simp [evalAt, Derivation.leibniz, MvPolynomial.pderiv_X, hij]
+        rw [MvPolynomial.pderiv_mul, MvPolynomial.pderiv_X]
+        simp only [evalAt, map_add, map_mul, MvPolynomial.eval_X, Pi.single_apply,
+          apply_ite (MvPolynomial.eval fun k ↦ x k), map_zero, mul_ite, mul_one, mul_zero]
+        ring
       have hs : ∀ c : Fin n → ℝ, (∑ j, c j • (EuclideanSpace.proj j : Rn n →L[ℝ] ℝ)) v =
           ∑ j, c j * v j := fun c ↦ by simp
       rw [_root_.add_apply, _root_.smul_apply, _root_.smul_apply, hs, hs]
@@ -123,17 +124,24 @@ private lemma le_finrank_tangentSpaceAt (hs : IsSmoothSubmanifold d M) {x : Rn n
   have h6 := Submodule.finrank_mono h4
   rwa [LinearMap.finrank_range_of_inj (hinj u hu), finrank_euclideanSpace_fin] at h6
 
+/-- At a point of `M` the orthogonal complement of the gradients of the polynomials `p i` has
+dimension `d`. -/
+theorem IsAlgebraicManifold.finrank_orthogonal_span_gradient (hM : IsAlgebraicManifold d p M)
+    {x : Rn n} (hx : x ∈ M) :
+    Module.finrank ℝ (Submodule.span ℝ (range fun i ↦ gradient (evalAt (p i)) x))ᗮ = d := by
+  have h1 := (Submodule.span ℝ
+    (range fun i ↦ gradient (evalAt (p i)) x)).finrank_add_finrank_orthogonal
+  have h2 := hM.finrank_normal x hx
+  rw [finrank_euclideanSpace_fin] at h1
+  omega
+
 /-- The tangent space is the orthogonal complement of the gradients of the polynomials `p i`. -/
 theorem IsAlgebraicManifold.tangentSpaceAt_eq (hM : IsAlgebraicManifold d p M) {x : Rn n}
     (hx : x ∈ M) :
     tangentSpaceAt M x = (Submodule.span ℝ (range fun i ↦ gradient (evalAt (p i)) x))ᗮ := by
   refine Submodule.eq_of_le_of_finrank_le (tangentSpaceAt_le_orthogonal hM hx) ?_
-  have h2 := (Submodule.span ℝ
-    (range fun i ↦ gradient (evalAt (p i)) x)).finrank_add_finrank_orthogonal
-  have h3 := hM.finrank_normal x hx
-  have h4 := le_finrank_tangentSpaceAt hM.isSmoothSubmanifold hx
-  rw [finrank_euclideanSpace_fin] at h2
-  omega
+  rw [hM.finrank_orthogonal_span_gradient hx]
+  exact le_finrank_tangentSpaceAt hM.isSmoothSubmanifold hx
 
 /-- The gradient of a polynomial, as a vector of polynomials. -/
 def gradPoly (P : MvPolynomial (Fin n) ℝ) (j : Fin n) : MvPolynomial (Fin n) ℝ :=
@@ -369,10 +377,6 @@ private lemma evalAt_tangentialPoly_eq_sub {e : ℕ} (q : Fin e → MvPolynomial
   congr 1
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-/-- Orthogonal projections on equal subspaces are equal. -/
-private lemma starProjection_congr {K L : Submodule ℝ (Rn n)} (h : K = L) (y : Rn n) :
-    K.starProjection y = L.starProjection y := by subst h; rfl
-
 /-- Formula (7), multiplied by `∏ᵢ |uᵢ|²`: for each choice of `e = n - d` of the polynomials that
 define `M`, the vector (8) is `(∏ᵢ |uᵢ|²) ∇_M P` at the points of `M`. This holds also where
 the gradients of the chosen polynomials are dependent: both sides are zero. -/
@@ -401,8 +405,9 @@ theorem IsAlgebraicManifold.evalAt_tangentialPoly (hM : IsAlgebraicManifold d p 
     have h2 := finrank_span_eq_card (span_gsVec hz).1
     rw [(span_gsVec hz).2, Fintype.card_fin] at h2
     omega
-  rw [tangentialGradient, starProjection_congr (hspan ▸ (hM.tangentSpaceAt_eq x.property).symm :
-    (Submodule.span ℝ (range v))ᗮ = tangentSpaceAt M x)]
+  rw [tangentialGradient, Submodule.starProjection_inj.2
+    (hspan ▸ (hM.tangentSpaceAt_eq x.property).symm :
+      (Submodule.span ℝ (range v))ᗮ = tangentSpaceAt M x)]
 
 /-- The degree of `gradPoly P j` is at most the degree of `P`. -/
 private lemma totalDegree_gradPoly_le (P : MvPolynomial (Fin n) ℝ) (j : Fin n) :

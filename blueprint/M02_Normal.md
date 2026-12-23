@@ -19,3 +19,9 @@
 **`exists_polynomial_gradient`.** `e = n - d` (`finrank_normal` at a point of `M ≠ ∅` gives `d ≤ n`). `W = Σ_σ ∏_iU_i^σ`, `V P j = Σ_σ tangentialPoly (p∘σ) P j`, sums over all `σ : Fin e → ι` (finite, `Fintype.ofFinite`). Identity: sum of `evalAt_tangentialPoly`. *`W > 0` on `M`*: every term is `≥ 0`; at `x ∈ M` choose among the gradients `∇p_i(x)` a basis of their span
 (`exists_linearIndependent` for the family, `e` elements), this gives `σ` with `∏U_i > 0` by 4. *Linear in `P`*: `gradPoly` is linear and `dotPoly` bilinear. *Degree*: `deg(tangentialPoly q P j) ≤ deg P + k_σ`: `totalDegree_mul`, `totalDegree_finset_sum`, `totalDegree (pderiv j P) ≤ totalDegree P`; `k` = maximum over `σ`. The bound for `P = 0` is trivial.
 NOTEBOOK (SIMPLIFICATION): the paper takes the supremum over the sets `I` of `n - d` indices, and compares it with the sum. The sum itself, `Σ_I v_I = (Σ_I∏|u_i^I|²)∇_M P`, is a vector of polynomials, so Corollary 3.2 is applied only once. All the maps `σ : {1..n-d} → {1..r}` are used instead of the subsets; the maps that are not injective contribute zero.
+
+## Implementation notes
+* `tangentSpaceAt_eq`: no graph chart. The tangent cones of the `p_i` give `T_xM ≤ N^⊥`, and a parametrization gives `d ≤ dim T_xM`.
+* New public lemma `IsAlgebraicManifold.finrank_orthogonal_span_gradient` (`dim N^⊥ = d`).
+* The dependent case of formula (7) splits on whether some `u_k` vanishes. `gradient_evalAt_apply` is here.
+* `exists_polynomial_gradient`: the constant `k` of the degree bound is the sum over `σ` of the `k_σ`, not the maximum.
