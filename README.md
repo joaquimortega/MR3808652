@@ -56,7 +56,7 @@ The folder `RealSampling/` (9707 lines, 25 files) is copied from the formalizati
 
 ## Building
 
-Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893` (Brouwer's fixed point theorem, Hilbert–Serre theorem, Krull dimension of algebras of finite type, complexification of real analytic maps), and the library `AnalysisToolkit` `v0.3.0` (private repository `joaquimortega/AnalysisToolkit`, which fixes the versions of the other two).
+Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893` (Brouwer's fixed point theorem, Hilbert–Serre theorem, Krull dimension of algebras of finite type, complexification of real analytic maps), and the library `AnalysisToolkit` `v0.3.0` ([`joaquimortega/AnalysisToolkit`](https://github.com/joaquimortega/AnalysisToolkit), which fixes the versions of the other two).
 
 ```sh
 lake exe cache get

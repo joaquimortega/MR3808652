@@ -50,10 +50,10 @@ sources:
 related_formalizations:
   - id: "https://github.com/joaquimortega/MR3805019"
     relationship: "builds-on"
-    note: "Reference [5] of the paper (private repository, commit e215645). The folder RealSampling/ is copied from it."
+    note: "Reference [5] of the paper (commit e215645). The folder RealSampling/ is copied from it."
   - id: "https://github.com/joaquimortega/AnalysisToolkit"
     relationship: "builds-on"
-    note: "Dependency (v0.3.0, private); it fixes the versions of Mathlib and Tau Ceti."
+    note: "Dependency (v0.3.0); it fixes the versions of Mathlib and Tau Ceti."
   - id: "https://github.com/TauCetiProject/TauCeti"
     relationship: "builds-on"
     note: >-
