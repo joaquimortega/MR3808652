@@ -1,0 +1,42 @@
+Resolving dependencies
+Building AlgebraicDesignsChallenge
+⚠ [18399/18401] Replayed AlgebraicDesignsChallenge
+warning: AlgebraicDesignsChallenge.lean:431:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:462:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:468:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:497:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:503:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:511:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:516:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:523:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:534:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:565:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:600:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:612:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:626:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:642:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:679:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:712:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:747:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:778:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:785:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:791:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:824:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:831:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:837:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:866:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:871:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:878:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:887:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:895:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:923:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:928:8: declaration uses `sorry`
+warning: AlgebraicDesignsChallenge.lean:934:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, AlgebraicDesigns.IsAlgebraicManifold.hasAlgebraicDimLE, AlgebraicDesigns.IsAlgebraicManifold.exists_degree, AlgebraicDesigns.existsUnique_isKernel_meanZeroSpace, AlgebraicDesigns.isDesign_iff_sum_kernel_eq_zero, AlgebraicDesigns.IsDesign.dimPoly_le, AlgebraicDesigns.proposition2_1, AlgebraicDesigns.IsDesign.tight, AlgebraicDesigns.theorem2_2, AlgebraicDesigns.theorem2_2_zeroSet, AlgebraicDesigns.hasAlgebraicDimLE_of_isDesign, AlgebraicDesigns.proposition2_3, AlgebraicDesigns.theorem2_4, AlgebraicDesigns.corollary2_6, AlgebraicDesigns.theorem2_7, AlgebraicDesigns.lemma3_1, AlgebraicDesigns.corollary3_2, AlgebraicDesigns.corollary3_2_of_le, AlgebraicDesigns.IsAlgebraicManifold.evalAt_tangentialPoly, AlgebraicDesigns.lemma3_3, AlgebraicDesigns.dimPoly_sphere, AlgebraicDesigns.le_card_sphere_even, AlgebraicDesigns.le_card_sphere_odd, AlgebraicDesigns.exists_isDesign_of_dimPoly_le, AlgebraicDesigns.sphere_eq_ellipsoid, AlgebraicDesigns.ellipsoid_eq_zeroSet, AlgebraicDesigns.exists_isDesign_ellipsoid, AlgebraicDesigns.exists_isDesign_sphere, AlgebraicDesigns.exists_isDesign_oval, AlgebraicDesigns.grassmannian_eq_zeroSet, AlgebraicDesigns.isAlgebraicManifold_grassmannian, AlgebraicDesigns.exists_isDesign_grassmannian, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from AlgebraicDesignsChallenge
+Building AlgebraicDesignsSolution
+Build completed successfully (21635 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, AlgebraicDesigns.IsAlgebraicManifold.hasAlgebraicDimLE, AlgebraicDesigns.IsAlgebraicManifold.exists_degree, AlgebraicDesigns.existsUnique_isKernel_meanZeroSpace, AlgebraicDesigns.isDesign_iff_sum_kernel_eq_zero, AlgebraicDesigns.IsDesign.dimPoly_le, AlgebraicDesigns.proposition2_1, AlgebraicDesigns.IsDesign.tight, AlgebraicDesigns.theorem2_2, AlgebraicDesigns.theorem2_2_zeroSet, AlgebraicDesigns.hasAlgebraicDimLE_of_isDesign, AlgebraicDesigns.proposition2_3, AlgebraicDesigns.theorem2_4, AlgebraicDesigns.corollary2_6, AlgebraicDesigns.theorem2_7, AlgebraicDesigns.lemma3_1, AlgebraicDesigns.corollary3_2, AlgebraicDesigns.corollary3_2_of_le, AlgebraicDesigns.IsAlgebraicManifold.evalAt_tangentialPoly, AlgebraicDesigns.lemma3_3, AlgebraicDesigns.dimPoly_sphere, AlgebraicDesigns.le_card_sphere_even, AlgebraicDesigns.le_card_sphere_odd, AlgebraicDesigns.exists_isDesign_of_dimPoly_le, AlgebraicDesigns.sphere_eq_ellipsoid, AlgebraicDesigns.ellipsoid_eq_zeroSet, AlgebraicDesigns.exists_isDesign_ellipsoid, AlgebraicDesigns.exists_isDesign_sphere, AlgebraicDesigns.exists_isDesign_oval, AlgebraicDesigns.grassmannian_eq_zeroSet, AlgebraicDesigns.isAlgebraicManifold_grassmannian, AlgebraicDesigns.exists_isDesign_grassmannian, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from AlgebraicDesignsSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
