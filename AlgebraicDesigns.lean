@@ -5,6 +5,8 @@ public import AlgebraicDesigns.Defs
 public import AlgebraicDesigns.Designs.Basic
 public import AlgebraicDesigns.Designs.Main
 public import AlgebraicDesigns.Examples.Grassmannian
+public import AlgebraicDesigns.Examples.GrassmannianChart
+public import AlgebraicDesigns.Examples.GrassmannianConnected
 public import AlgebraicDesigns.Examples.Hypersurface
 public import AlgebraicDesigns.Examples.SphereBounds
 public import AlgebraicDesigns.Flow.Brouwer
