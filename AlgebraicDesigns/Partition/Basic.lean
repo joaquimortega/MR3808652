@@ -11,7 +11,9 @@ public import AlgebraicDesigns.Geometry.Volume
 /-!
 # Area regular partitions of an algebraic manifold
 
-Proposition 2.3 of the paper. See `blueprint/M04_Partition.md`.
+Proposition 2.3 of the paper. The normalized volume is Ahlfors regular for the distance of `ℝⁿ`,
+so `exists_partition_of_ahlfors` applies with a generic linear function; the Euclidean balls are
+then compared with the geodesic balls. See `blueprint/M04_Partition.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology RealSampling

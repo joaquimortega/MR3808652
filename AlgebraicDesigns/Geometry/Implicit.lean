@@ -6,12 +6,15 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import AlgebraicDesigns.Defs
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 
 /-!
 # Submanifolds given by equations
 
 A set that is given, near each of its points, by `e` equations with independent differentials is a
-smooth submanifold of codimension `e`. See `blueprint/M09_Examples.md`.
+smooth submanifold of codimension `e`: the equations together with a projection on the kernel of
+their differential form a local diffeomorphism. This is used for the examples of the paper
+(ellipsoids, the oval). See `blueprint/M09_Examples.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology RealSampling
@@ -72,9 +75,7 @@ theorem isSmoothSubmanifold_of_equations {e : ℕ} (hed : e + d = n)
     ContinuousLinearEquiv.coe_ofBijective _ _ _
   have hΦx : ContDiffAt ℝ ∞ Φ x := hΦsm.contDiffAt (hUo.mem_nhds hxU)
   have hΦdx : HasFDerivAt Φ (B : Rn n →L[ℝ] Rn e × Rn d) x := hB ▸ hΦd x hxU
-  set Ψ := hΦx.toOpenPartialHomeomorph Φ hΦdx (by simp)
-  have hΨ : (Ψ : Rn n → Rn e × Rn d) = Φ := hΦx.toOpenPartialHomeomorph_coe hΦdx (by simp)
-  have hxΨ : x ∈ Ψ.source := hΦx.mem_toOpenPartialHomeomorph_source hΦdx (by simp)
+  set Ψ₀ := hΦx.toOpenPartialHomeomorph Φ hΦdx (by simp)
   -- the open set of points of `U` where the derivative is invertible
   set S : Set (Rn n) := U ∩ {y | (fderiv ℝ F y).prod L ∈
     range ((↑) : (Rn n ≃L[ℝ] Rn e × Rn d) → (Rn n →L[ℝ] Rn e × Rn d))}
@@ -83,30 +84,28 @@ theorem isSmoothSubmanifold_of_equations {e : ℕ} (hed : e + d = n)
       (ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp_continuousOn
         ((hF.continuousOn_fderiv_of_isOpen hUo (by simp)).prodMk continuousOn_const)
     exact hc.isOpen_inter_preimage hUo ContinuousLinearEquiv.isOpen
-  have hxS : x ∈ S := ⟨hxU, B, hB⟩
-  set U' : Set (Rn n) := Ψ.source ∩ S
-  have hU'o : IsOpen U' := Ψ.open_source.inter hSo
-  set W : Set (Rn e × Rn d) := Ψ.target ∩ Ψ.symm ⁻¹' S
-  have hWo : IsOpen W := Ψ.isOpen_inter_preimage_symm hSo
-  set V : Set (Rn d) := (fun u ↦ ((0 : Rn e), u)) ⁻¹' W
-  have hVo : IsOpen V := hWo.preimage (continuous_const.prodMk continuous_id)
+  set Ψ := Ψ₀.restrOpen S hSo
+  have hΨ : (Ψ : Rn n → Rn e × Rn d) = Φ := hΦx.toOpenPartialHomeomorph_coe hΦdx (by simp)
+  have hΨS : Ψ.source ⊆ S := fun y hy ↦ hy.2
+  have hxΨ : x ∈ Ψ.source :=
+    ⟨hΦx.mem_toOpenPartialHomeomorph_source hΦdx (by simp), hxU, B, hB⟩
+  have hsymm : ContDiffOn ℝ ∞ Ψ.symm Ψ.target := by
+    refine Ψ.contDiffOn_symm_of_isInvertible_fderiv
+      (hΨ ▸ hΦsm.mono fun y hy ↦ (hΨS hy).1) fun y hy ↦ ?_
+    have : ContinuousSMul ℝ (Rn e × Rn d) := Prod.continuousSMul
+    have h : fderiv ℝ Φ y = (fderiv ℝ F y).prod L := (hΦd y (hΨS hy).1).fderiv
+    rw [hΨ, h]
+    exact (hΨS hy).2
+  set V : Set (Rn d) := (fun u ↦ ((0 : Rn e), u)) ⁻¹' Ψ.target
+  have hVo : IsOpen V := Ψ.open_target.preimage (continuous_const.prodMk continuous_id)
   set g : Rn d → Rn n := fun u ↦ Ψ.symm (0, u)
-  have hgV : ContDiffOn ℝ ∞ g V := by
-    intro u hu
-    have hgS : Ψ.symm (0, u) ∈ S := hu.2
-    obtain ⟨C, hC⟩ := hgS.2
-    have hsym : ContDiffAt ℝ ∞ Ψ.symm (0, u) := by
-      refine Ψ.contDiffAt_symm (f₀' := C) hu.1 ?_ ?_
-      · rw [hΨ, hC]
-        exact hΦd _ hgS.1
-      · rw [hΨ]
-        exact hΦsm.contDiffAt (hUo.mem_nhds hgS.1)
-    exact (hsym.comp u (contDiffAt_const.prodMk contDiffAt_id)).contDiffWithinAt
+  have hgV : ContDiffOn ℝ ∞ g V :=
+    hsymm.comp (contDiff_const.prodMk contDiff_id).contDiffOn (mapsTo_preimage _ _)
   have hΦg : ∀ u ∈ V, Φ (g u) = (0, u) := fun u hu ↦ by
-    have := Ψ.right_inv hu.1
+    have := Ψ.right_inv hu
     rwa [hΨ] at this
   have hinv : ∀ u ∈ V, L (g u - x) = u := fun u hu ↦ congr_arg Prod.snd (hΦg u hu)
-  refine ⟨U', V, g, fun y ↦ L (y - x), hU'o, ⟨hxΨ, hxS⟩, hVo, hgV, fun u hu ↦ ?_, ?_,
+  refine ⟨Ψ.source, V, g, fun y ↦ L (y - x), Ψ.open_source, hxΨ, hVo, hgV, fun u hu ↦ ?_, ?_,
     (L.continuous.comp (continuous_id.sub continuous_const)).continuousOn, hinv⟩
   · have hgd : HasFDerivAt g (fderiv ℝ g u) u :=
       ((hgV.contDiffAt (hVo.mem_nhds hu)).differentiableAt (by simp)).hasFDerivAt
@@ -118,22 +117,21 @@ theorem isSmoothSubmanifold_of_equations {e : ℕ} (hed : e + d = n)
   · ext y
     constructor
     · rintro ⟨u, hu, rfl⟩
-      have hgS : g u ∈ S := hu.2
+      have hgS : g u ∈ Ψ.source := Ψ.map_target hu
       have hmem : g u ∈ M ∩ U := by
         rw [hMU]
-        exact ⟨hgS.1, congr_arg Prod.fst (hΦg u hu)⟩
-      exact ⟨hmem.1, Ψ.map_target hu.1, hgS⟩
-    · rintro ⟨hyM, hyΨ, hyS⟩
-      have hy : y ∈ {z | z ∈ U ∧ F z = 0} := hMU ▸ ⟨hyM, hyS.1⟩
+        exact ⟨(hΨS hgS).1, congr_arg Prod.fst (hΦg u hu)⟩
+      exact ⟨hmem.1, hgS⟩
+    · rintro ⟨hyM, hyΨ⟩
+      have hy : y ∈ {z | z ∈ U ∧ F z = 0} := hMU ▸ ⟨hyM, (hΨS hyΨ).1⟩
       have hΨy : Ψ y = (0, L (y - x)) := by
         rw [hΨ]
         exact Prod.ext hy.2 rfl
-      have hsy : Ψ.symm (0, L (y - x)) = y := by rw [← hΨy, Ψ.left_inv hyΨ]
-      refine ⟨L (y - x), ⟨?_, ?_⟩, hsy⟩
+      refine ⟨L (y - x), ?_, ?_⟩
       · change (0, L (y - x)) ∈ Ψ.target
         rw [← hΨy]
         exact Ψ.map_source hyΨ
-      · rw [mem_preimage, hsy]
-        exact hyS
+      · change Ψ.symm (0, L (y - x)) = y
+        rw [← hΨy, Ψ.left_inv hyΨ]
 
 end AlgebraicDesigns

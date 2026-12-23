@@ -276,6 +276,14 @@ theorem geodesicDist_triangle (hM : IsCompact M) (hc : IsConnected M)
   rw [← ENNReal.toReal_add h1 h2]
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨h1, h2⟩) (pathDist_triangle x y z)
 
+/-- Reparametrizing `[0, 1]` linearly onto `[0, s]` does not increase the length of a curve. -/
+private theorem eVariationOn_comp_mul_le (γ : ℝ → Rn n) {s : ℝ} (hs : 0 ≤ s) {t : Set ℝ}
+    (hm : MapsTo (fun τ : ℝ ↦ s * τ) (Icc 0 1) t) :
+    eVariationOn (γ ∘ fun τ ↦ s * τ) (Icc 0 1) ≤ eVariationOn γ t := by
+  rw [eVariationOn.comp_eq_of_monotoneOn γ _ fun a _ b _ hab ↦ by
+    exact mul_le_mul_of_nonneg_left hab hs]
+  exact eVariationOn.mono γ hm.image_subset
+
 /-- The initial piece of a curve is not longer than the curve. -/
 private theorem pathDist_le_of_mem {x y : M} {γ : ℝ → Rn n} (h : IsPath M x y γ) {s : ℝ}
     (hs : s ∈ Icc (0 : ℝ) 1) :
@@ -286,10 +294,7 @@ private theorem pathDist_le_of_mem {x y : M} {γ : ℝ → Rn n} (h : IsPath M x
     refine ⟨h.1.comp (continuous_const.mul continuous_id).continuousOn hm, h.2.1.comp hm, ?_, ?_⟩
     · simp [h.2.2.1]
     · simp
-  refine (pathDist_le hp).trans ?_
-  rw [eVariationOn.comp_eq_of_monotoneOn γ _ fun a _ b _ hab ↦ by
-    exact mul_le_mul_of_nonneg_left hab hs.1]
-  exact eVariationOn.mono γ hm.image_subset
+  exact (pathDist_le hp).trans (eVariationOn_comp_mul_le γ hs.1 hm)
 
 /-- The end points of a curve of `M` with speed at most `1`, defined in `[0, s]`, are at geodesic
 distance at most `s`. -/
@@ -303,11 +308,9 @@ theorem geodesicDist_le_of_lipschitzOnWith {s : ℝ} (hs : 0 ≤ s) {γ : ℝ �
       hγM.comp hm, ?_, ?_⟩
     · simp [hx]
     · simp [hy]
-  refine ENNReal.toReal_le_of_le_ofReal hs ((pathDist_le hp).trans ?_)
-  rw [eVariationOn.comp_eq_of_monotoneOn γ _ fun a _ b _ hab ↦ by
-    exact mul_le_mul_of_nonneg_left hab hs]
-  refine (eVariationOn.mono γ hm.image_subset).trans
-    ((eVariationOn_le_of_lipschitzOnWith hγ).trans_eq ?_)
+  refine ENNReal.toReal_le_of_le_ofReal hs
+    ((pathDist_le hp).trans ((eVariationOn_comp_mul_le γ hs hm).trans
+      ((eVariationOn_le_of_lipschitzOnWith hγ).trans_eq ?_)))
   rw [ENNReal.coe_one, one_mul]
 
 /-- The infinitesimal version of the mean value inequality. -/

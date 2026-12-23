@@ -63,13 +63,8 @@ private theorem Good.empty : Good μ (∅ : Set X) := ⟨.empty, by simp⟩
 
 private theorem Good.biUnion {ι : Type*} (I : Finset ι) {s : ι → Set X}
     (hs : ∀ i ∈ I, Good μ (s i)) : Good μ (⋃ i ∈ I, s i) := by
-  classical
-  induction I using Finset.induction with
-  | empty => simpa using Good.empty
-  | insert a I _ ih =>
-    rw [Finset.set_biUnion_insert]
-    exact (hs a (Finset.mem_insert_self _ _)).union
-      (ih fun i hi => hs i (Finset.mem_insert_of_mem hi))
+  rw [← Finset.sup_set_eq_biUnion]
+  exact Finset.sup_induction Good.empty (fun _ h _ h' => h.union h') hs
 
 private theorem Good.iUnion {ι : Type*} [Finite ι] {s : ι → Set X} (hs : ∀ i, Good μ (s i)) :
     Good μ (⋃ i, s i) := by

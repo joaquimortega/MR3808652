@@ -110,7 +110,7 @@ theorem exists_integer_flow {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleG
     (hG : G.Connected) (a : V → ℝ) (ha : ∃ N : ℤ, ∑ v, a v = N) :
     ∃ (par : V → V) (φ : V → ℝ), (∀ v, 0 ≤ φ v ∧ φ v < 1) ∧
       (∀ v, G.Adj v (par v) ∨ (par v = v ∧ φ v = 0)) ∧
-        ∀ v, ∃ q : ℤ, a v - φ v + ∑ u with par u = v, φ u = q := by
-  exact exists_integer_flow_aux _ V rfl G hG a ha
+        ∀ v, ∃ q : ℤ, a v - φ v + ∑ u with par u = v, φ u = q :=
+  exists_integer_flow_aux _ V rfl G hG a ha
 
 end AlgebraicDesigns

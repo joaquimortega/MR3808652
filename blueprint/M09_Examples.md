@@ -11,3 +11,9 @@
 **`le_card_sphere_even`**: `IsDesign.dimPoly_le`. The sphere is compact and a submanifold (`isAlgebraicManifold_ellipsoid`).
 **`le_card_sphere_odd`** (Delsarte, Goethals, Seidel; short proof). `K` the reproducing kernel of the space `E` of the restrictions of `H_s` (dimension `D = binom(d+s,d)`), so `K(x,-y) = (-1)^sK(x,y)`. `x ↦ K(x,x)` is the restriction of a polynomial of degree `≤ 2s` (sum of the squares of an orthonormal basis), so `(1/N)Σ_iK(x_i,x_i) = ∫K(x,x)dμ = D`: there is `j` with `K(x_j,x_j) ≥ D`. Put `Q = K(x_j,·) ∈ E`. The function `y ↦ (1+⟨x_j,y⟩)Q(y)²` has degree `≤ 2s+1`. Its mean is
 `∫Q² = K(x_j,x_j)`, because `⟨x_j,y⟩Q(y)²` is odd and `μ` is invariant under `y ↦ -y` (Hausdorff measure and isometries). All its values are `≥ 0`, and at `y = x_j` it is `2K(x_j,x_j)²`. So `K(x_j,x_j) ≥ (2/N)K(x_j,x_j)²`, `N ≥ 2K(x_j,x_j) ≥ 2D`. (`N ≥ 1`, since `IsDesign` with `N = 0` fails for `P = 1`.)
+
+## Implementation notes
+* `isSmoothSubmanifold_of_equations`: the smoothness of the local inverse on the whole target is
+  Tau Ceti's `OpenPartialHomeomorph.contDiffOn_symm_of_isInvertible_fderiv`, applied to the local
+  homeomorphism restricted to the open set where the derivative is invertible. The completion of
+  `DF(x)` to a bijection is the private lemma `exists_prod_bijective`.

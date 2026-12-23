@@ -28,3 +28,12 @@ Steps for `N ≥ N_0`:
 ## `Partition/Basic`: `proposition2_3`
 `X = M` with the distance of `ℝⁿ`, `μ = normVol d M`: Ahlfors regular by `exists_normVol_ball`. Points are null: `nullSingletonClass_normVol`; the same holds for the image of `μ` in `ℝⁿ` (`Measure.map_apply`, `Set.Subsingleton.measure_zero`): `exists_null_hyperplanes` gives `v`, `g(x) = ⟨v,x⟩`. From balls of `ℝⁿ` to geodesic balls: `exists_geodesicDist_le`: `geodesicBall x r ⊆ ball x r`, `closedBall x r ⊆ geodesicBall x (2Cr)`. New constants `c_1`, `2Cc_2`.
 For `d = 0` the proposition is false for `N ≥ 2` (`M` is a point).
+
+## Implementation notes
+* `exists_null_hyperplanes` needs no separate case for the trivial space.
+* `exists_slices`: continuity of `F` follows from dominated convergence; the three cases of the
+  first cut are the private lemma `exists_slice`.
+* The degree bound is `D ≥ b 6^d / a` (balls of radius `δ / 2` around the neighbours lie in the
+  closed ball of radius `3 δ`).
+* It is not used that the `W k` cover the space up to a null set (the `N` final sets are disjoint
+  of measure `1 / N`), nor that the integers `q k` are positive.

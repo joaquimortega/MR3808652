@@ -20,3 +20,12 @@ NOTEBOOK: in (5) the inequality `|∇_MP(x_i')| ≥ |∇_MP|` is needed on a geo
 
 ## Volume
 `isFiniteMeasure_vol`, `isOpenPosMeasure_vol`, `exists_vol_ball_le`, `exists_le_vol_ball` are in `RealSampling/Geometry/Volume`. `0 < vol M < ∞` (nonempty open set `univ`), `κ = (vol univ)⁻¹`. All the statements are immediate. The two balls of `exists_normVol_ball` are for the distance of `ℝⁿ`. `nullSingletonClass_normVol` and `IsAreaRegularPartition.union_singleton` are proved in the scaffold.
+
+## Implementation notes
+* The infimum `D` is the private `pathDist`; `geodesicDist` is its real part.
+* SIMPLIFICATION: `tangentialGradient_congr` compares the differentials of `P ∘ g` and `Q ∘ g` in
+  the chart directly, without linearity of `tangentialGradient` or
+  `IsGraphChart.norm_tangentialGradient_le`.
+* The uniform bound in step 3 uses balls of radius `ρ` and `D₀ = 4ρ + Σ_{i,j} D(a_i, a_j)`.
+* The paper's convexity radius is not needed: `abs_polyFun_sub_le` asks for the bound on the whole
+  geodesic ball.
