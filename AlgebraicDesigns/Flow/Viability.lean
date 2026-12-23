@@ -5,24 +5,70 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import Mathlib
+public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.Analysis.ODE.ExistUnique
+public import Mathlib.Analysis.ODE.Gronwall
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Integral curves in a closed set
 
-A bounded Lipschitz vector field on a closed set of a Euclidean space, tangent to the set, has
-integral curves in the set for all times, and they depend continuously on the field. See
-`blueprint/M07_Flow.md`.
+A bounded Lipschitz vector field on a closed subset `S` of a finite-dimensional normed space,
+tangent to `S`, has integral curves in `S` for all times, and they depend continuously on the field
+(used in the proof of Lemma 3.3 of the paper). The field is extended to the whole space
+(McShane extension followed by the radial retraction on the unit ball), Picard–Lindelöf gives the
+curve, and Grönwall's inequality for the distance to `S` shows that it stays in `S`.
+See `blueprint/M07_Flow.md`.
 -/
 
-open MeasureTheory Metric Set Filter Topology
-open scoped ENNReal NNReal ContDiff
+open Metric Set Filter Topology
+open scoped NNReal
 
 @[expose] public noncomputable section
 
 namespace AlgebraicDesigns
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The map `v ↦ v / max(|v|, ε)` takes values in the unit ball. -/
+theorem norm_inv_max_smul_le_one {ε : ℝ} (hε : 0 < ε) (v : E) :
+    ‖(max ‖v‖ ε)⁻¹ • v‖ ≤ 1 := by
+  have hm : 0 < max ‖v‖ ε := lt_max_of_lt_right hε
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg hm.le, inv_mul_le_iff₀ hm, mul_one]
+  exact le_max_left _ _
+
+/-- The map `v ↦ v / max(|v|, ε)` is `2 / ε`-Lipschitz. -/
+theorem norm_inv_max_smul_sub_le {ε : ℝ} (hε : 0 < ε) (v w : E) :
+    ‖(max ‖v‖ ε)⁻¹ • v - (max ‖w‖ ε)⁻¹ • w‖ ≤ 2 / ε * ‖v - w‖ := by
+  set a := max ‖v‖ ε
+  set b := max ‖w‖ ε
+  have ha0 : 0 < a := lt_max_of_lt_right hε
+  have hb0 : 0 < b := lt_max_of_lt_right hε
+  have haε : ε ≤ a := le_max_right _ _
+  have hab : |b - a| ≤ ‖v - w‖ := by
+    rw [abs_sub_comm]
+    exact (abs_max_sub_max_le_abs _ _ _).trans (abs_norm_sub_norm_le _ _)
+  have h1 : ‖a⁻¹ • (v - w)‖ ≤ ‖v - w‖ / ε := by
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg ha0.le, inv_mul_eq_div]
+    exact div_le_div_of_nonneg_left (norm_nonneg _) hε haε
+  have h2 : ‖(a⁻¹ - b⁻¹) • w‖ ≤ ‖v - w‖ / ε := by
+    have e : a⁻¹ - b⁻¹ = (b - a) / a / b := by
+      have := ha0.ne'
+      have := hb0.ne'
+      field_simp
+    rw [norm_smul, e, Real.norm_eq_abs, abs_div, abs_div, abs_of_pos ha0, abs_of_pos hb0]
+    calc |b - a| / a / b * ‖w‖ ≤ |b - a| / a / b * b :=
+          mul_le_mul_of_nonneg_left (le_max_left _ _)
+            (div_nonneg (div_nonneg (abs_nonneg _) ha0.le) hb0.le)
+      _ = |b - a| / a := div_mul_cancel₀ _ hb0.ne'
+      _ ≤ ‖v - w‖ / ε := div_le_div₀ (norm_nonneg _) hab hε haε
+  have hsplit : a⁻¹ • v - b⁻¹ • w = a⁻¹ • (v - w) + (a⁻¹ - b⁻¹) • w := by
+    rw [smul_sub, sub_smul]; abel
+  rw [hsplit, show 2 / ε * ‖v - w‖ = ‖v - w‖ / ε + ‖v - w‖ / ε by ring]
+  exact (norm_add_le _ _).trans (add_le_add h1 h2)
+
+variable [FiniteDimensional ℝ E]
 
 /-- A Lipschitz field on `S` with values in the unit ball extends to a globally Lipschitz field
 with values in the unit ball. -/
@@ -31,69 +77,32 @@ private theorem exists_lipschitz_extension_norm_le_one {S : Set E} {F : E → E}
     ∃ (G : E → E) (K : ℝ≥0), LipschitzWith K G ∧ EqOn F G S ∧ ∀ x, ‖G x‖ ≤ 1 := by
   obtain ⟨g, hg, heq⟩ := hF.extend_finite_dimension
   set K := lipschitzExtensionConstant E * L
-  set m : E → ℝ := fun x ↦ max 1 ‖g x‖ with hm
-  have hm1 : ∀ x, 1 ≤ m x := fun x ↦ le_max_left _ _
-  have hm0 : ∀ x, 0 < m x := fun x ↦ one_pos.trans_le (hm1 x)
-  have hgm : ∀ x, ‖g x‖ ≤ m x := fun x ↦ le_max_right _ _
-  refine ⟨fun x ↦ (m x)⁻¹ • g x, 2 * K, ?_, fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-    have hxy : ‖g x - g y‖ ≤ K * dist x y := by
+  refine ⟨fun x ↦ (max ‖g x‖ 1)⁻¹ • g x, 2 * K, LipschitzWith.of_dist_le_mul fun x y ↦ ?_,
+    fun x hx ↦ ?_, fun x ↦ norm_inv_max_smul_le_one one_pos (g x)⟩
+  · have hxy : ‖g x - g y‖ ≤ K * dist x y := by
       simpa only [dist_eq_norm] using hg.dist_le_mul x y
-    have hmm : |m y - m x| ≤ ‖g x - g y‖ := by
-      rw [abs_sub_comm]
-      simp only [hm, max_comm (1 : ℝ)]
-      exact (abs_max_sub_max_le_abs _ _ _).trans (abs_norm_sub_norm_le _ _)
-    have h1 : ‖(m x)⁻¹ • (g x - g y)‖ ≤ ‖g x - g y‖ := by
-      rw [norm_smul, norm_inv, Real.norm_of_nonneg (hm0 x).le]
-      exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (hm1 x))
-    have h2 : ‖((m x)⁻¹ - (m y)⁻¹) • g y‖ ≤ ‖g x - g y‖ := by
-      have hx0 := (hm0 x).ne'
-      have hy0 := (hm0 y).ne'
-      have e : (m x)⁻¹ - (m y)⁻¹ = (m y - m x) / m x / m y := by
-        field_simp
-      rw [norm_smul, e, Real.norm_eq_abs, abs_div, abs_div, abs_of_pos (hm0 x),
-        abs_of_pos (hm0 y)]
-      calc |m y - m x| / m x / m y * ‖g y‖ ≤ |m y - m x| / m x / m y * m y :=
-            mul_le_mul_of_nonneg_left (hgm y)
-              (div_nonneg (div_nonneg (abs_nonneg _) (hm0 x).le) (hm0 y).le)
-        _ = |m y - m x| / m x := div_mul_cancel₀ _ hy0
-        _ ≤ |m y - m x| := div_le_self (abs_nonneg _) (hm1 x)
-        _ ≤ ‖g x - g y‖ := hmm
-    have hsplit : (m x)⁻¹ • g x - (m y)⁻¹ • g y =
-        (m x)⁻¹ • (g x - g y) + ((m x)⁻¹ - (m y)⁻¹) • g y := by
-      rw [smul_sub, sub_smul]; abel
-    rw [dist_eq_norm, hsplit, NNReal.coe_mul, NNReal.coe_ofNat]
-    exact (norm_add_le _ _).trans (by linarith)
-  · have h1 : m x = 1 := max_eq_left (heq hx ▸ hF1 x hx)
-    simp only [h1, inv_one, one_smul, heq hx]
-  · rw [norm_smul, norm_inv, Real.norm_of_nonneg (hm0 x).le, inv_mul_le_iff₀ (hm0 x), mul_one]
-    exact hgm x
+    rw [dist_eq_norm, NNReal.coe_mul, NNReal.coe_ofNat, mul_assoc]
+    refine (norm_inv_max_smul_sub_le one_pos (g x) (g y)).trans ?_
+    rw [div_one]
+    exact mul_le_mul_of_nonneg_left hxy zero_le_two
+  · simp only [max_eq_right (heq hx ▸ hF1 x hx), inv_one, one_smul, heq hx]
 
-/-- Existence of integral curves in a closed set `S`, for a Lipschitz field `F` on `S` with values
-in the unit ball and tangent to `S`: `d(x + h F(x), S) = o(h)`. -/
-theorem exists_integralCurve_of_tangent {S : Set E} (hS : IsClosed S) {F : E → E} {L : ℝ≥0}
-    (hF : LipschitzOnWith L F S) (hF1 : ∀ x ∈ S, ‖F x‖ ≤ 1)
+/-- A solution of `γ' = G(γ)` on `[0, T]` that starts in a closed set `S` stays in `S` if the
+globally Lipschitz field `G` is equal on `S` to a field `F` tangent to `S`: Grönwall's inequality
+for the distance to `S`. -/
+private theorem mem_of_hasDerivWithinAt_of_tangent {S : Set E} (hS : IsClosed S) {F G : E → E}
+    {K : ℝ≥0} (hG : LipschitzWith K G) (hFG : EqOn F G S)
     (htan : ∀ x ∈ S, Tendsto (fun h : ℝ ↦ infDist (x + h • F x) S / h) (𝓝[>] 0) (𝓝 0))
-    {T : ℝ} (hT : 0 ≤ T) {x : E} (hx : x ∈ S) :
-    ∃ γ : ℝ → E, γ 0 = x ∧ (∀ s ∈ Icc 0 T, γ s ∈ S) ∧
-      (∀ s ∈ Icc 0 T, HasDerivWithinAt γ (F (γ s)) (Icc 0 T) s) ∧
-        LipschitzOnWith 1 γ (Icc 0 T) := by
-  obtain ⟨G, K, hG, hFG, hG1⟩ := exists_lipschitz_extension_norm_le_one hF hF1
-  have hPL : IsPicardLindelof (fun _ ↦ G) (tmin := 0) (tmax := T) ⟨0, le_rfl, hT⟩ x
-      T.toNNReal 0 1 K := by
-    refine IsPicardLindelof.of_time_independent (fun y _ ↦ by simpa using hG1 y)
-      hG.lipschitzOnWith ?_
-    simp [hT]
-  obtain ⟨γ, hγ0, hγ⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
-  have hγ0' : γ 0 = x := hγ0
+    {T : ℝ} {γ : ℝ → E} (h0 : γ 0 ∈ S)
+    (hγ : ∀ s ∈ Icc 0 T, HasDerivWithinAt γ (G (γ s)) (Icc 0 T) s) :
+    ∀ s ∈ Icc 0 T, γ s ∈ S := by
   have hγc : ContinuousOn γ (Icc 0 T) := fun s hs ↦ (hγ s hs).continuousWithinAt
-  -- The curve stays in `S`: Grönwall's inequality for the distance to `S`.
   have hδ : ∀ s ∈ Icc 0 T, infDist (γ s) S ≤ gronwallBound 0 K 0 (s - 0) := by
     refine le_gronwallBound_of_liminf_deriv_right_le
       (f' := fun s ↦ K * infDist (γ s) S)
       ((continuous_infDist_pt S).comp_continuousOn hγc) (fun s hs r hr ↦ ?_)
-      (by rw [hγ0', infDist_zero_of_mem hx]) (fun s _ ↦ (add_zero _).ge)
-    obtain ⟨z, hz, hzd⟩ := hS.exists_infDist_eq_dist ⟨x, hx⟩ (γ s)
+      (by rw [infDist_zero_of_mem h0]) (fun s _ ↦ (add_zero _).ge)
+    obtain ⟨z, hz, hzd⟩ := hS.exists_infDist_eq_dist ⟨_, h0⟩ (γ s)
     have hsub : Tendsto (fun t ↦ t - s) (𝓝[>] s) (𝓝[>] 0) := by
       refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun t ht ↦ sub_pos.2 ht⟩
       exact ((continuous_sub_right s).tendsto' s 0 (sub_self s)).mono_left nhdsWithin_le_nhds
@@ -133,9 +142,28 @@ theorem exists_integralCurve_of_tangent {S : Set E} (hS : IsClosed S) {F : E →
     have := mul_lt_mul_of_pos_left ht hh
     rw [mul_add, mul_div_cancel₀ _ hh.ne', mul_sub] at this
     linarith
-  have hγS : ∀ s ∈ Icc 0 T, γ s ∈ S := fun s hs ↦ by
-    refine (hS.mem_iff_infDist_zero ⟨x, hx⟩).2 (le_antisymm ?_ infDist_nonneg)
-    simpa only [gronwallBound_ε0_δ0] using hδ s hs
+  intro s hs
+  refine (hS.mem_iff_infDist_zero ⟨_, h0⟩).2 (le_antisymm ?_ infDist_nonneg)
+  simpa only [gronwallBound_ε0_δ0] using hδ s hs
+
+/-- Existence of integral curves in a closed set `S`, for a Lipschitz field `F` on `S` with values
+in the unit ball and tangent to `S`: `d(x + h F(x), S) = o(h)`. -/
+theorem exists_integralCurve_of_tangent {S : Set E} (hS : IsClosed S) {F : E → E} {L : ℝ≥0}
+    (hF : LipschitzOnWith L F S) (hF1 : ∀ x ∈ S, ‖F x‖ ≤ 1)
+    (htan : ∀ x ∈ S, Tendsto (fun h : ℝ ↦ infDist (x + h • F x) S / h) (𝓝[>] 0) (𝓝 0))
+    {T : ℝ} (hT : 0 ≤ T) {x : E} (hx : x ∈ S) :
+    ∃ γ : ℝ → E, γ 0 = x ∧ (∀ s ∈ Icc 0 T, γ s ∈ S) ∧
+      (∀ s ∈ Icc 0 T, HasDerivWithinAt γ (F (γ s)) (Icc 0 T) s) ∧
+        LipschitzOnWith 1 γ (Icc 0 T) := by
+  obtain ⟨G, K, hG, hFG, hG1⟩ := exists_lipschitz_extension_norm_le_one hF hF1
+  have hPL : IsPicardLindelof (fun _ ↦ G) (tmin := 0) (tmax := T) ⟨0, le_rfl, hT⟩ x
+      T.toNNReal 0 1 K := by
+    refine IsPicardLindelof.of_time_independent (fun y _ ↦ by simpa using hG1 y)
+      hG.lipschitzOnWith ?_
+    simp [hT]
+  obtain ⟨γ, hγ0, hγ⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
+  have hγ0' : γ 0 = x := hγ0
+  have hγS := mem_of_hasDerivWithinAt_of_tangent hS hG hFG htan (hγ0'.symm ▸ hx) hγ
   refine ⟨γ, hγ0', hγS, fun s hs ↦ hFG (hγS s hs) ▸ hγ s hs, ?_⟩
   exact (convex_Icc 0 T).lipschitzOnWith_of_nnNorm_hasDerivWithin_le hγ
     fun s _ ↦ by exact_mod_cast hG1 (γ s)

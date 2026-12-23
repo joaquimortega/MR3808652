@@ -98,41 +98,16 @@ private theorem sublevel_integral_norm {X E : Type*} [TopologicalSpace X] [Compa
   rw [← one_div, le_div_iff₀ hpos]
   exact h1.trans (le_of_lt hv)
 
-/-- The tangential gradients of the polynomials are continuous on `M` and linear in the
-polynomial. -/
-private theorem tangentialGradient_linear [Finite ι] (hM : IsAlgebraicManifold d p M) :
-    (∀ P, Continuous fun x : M ↦ tangentialGradient M P x) ∧
-      ∀ {m : ℕ} (c : Fin m → ℝ) (P : Fin m → MvPolynomial (Fin n) ℝ) (x : M),
-        tangentialGradient M (∑ j, c j • P j) x = ∑ j, c j • tangentialGradient M (P j) x := by
-  obtain ⟨k, W, V, hW, -, hV⟩ := hM.exists_polynomial_gradient
-  have heq : ∀ P (x : M) j,
-      tangentialGradient M P x j = evalAt (V P j) x / evalAt W x := fun P x j ↦ by
-    rw [hV, mul_div_cancel_left₀ _ (hW x x.property).ne']
-  have hcont : ∀ Q : MvPolynomial (Fin n) ℝ, Continuous fun x : M ↦ evalAt Q x := fun Q ↦
-    continuous_polyFun (M := M) Q
-  refine ⟨fun P ↦ ?_, fun c P x ↦ ?_⟩
-  · have h : Continuous fun x : M ↦
-        WithLp.toLp 2 (fun j ↦ evalAt (V P j) x / evalAt W x) :=
-      (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦
-        (hcont _).div (hcont _) fun x ↦ (hW x x.property).ne')
-    refine h.congr fun x ↦ ?_
-    ext j
-    exact (heq P x j).symm
-  · ext j
-    simp only [WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-      heq, map_sum, map_smul, MvPolynomial.smul_eval, Finset.sum_div, mul_div_assoc]
-
 /-- A function of `𝒫_t⁰` whose tangential gradient has `L¹` norm zero vanishes. -/
-private theorem eq_zero_of_integral_norm_gradient [Finite ι] (hM : IsAlgebraicManifold d p M)
+private theorem eq_zero_of_integral_norm_gradient (hM : IsAlgebraicManifold d p M)
     {P : MvPolynomial (Fin n) ℝ} (h0 : ∫ y, polyFun M P y ∂normVol d M = 0)
     (hg : ∫ y, ‖tangentialGradient M P y‖ ∂normVol d M = 0) : polyFun M P = 0 := by
   have hne := hM.isConnected.nonempty
   have := isProbabilityMeasure_normVol hM.isCompact hne hM.isSmoothSubmanifold
   have := isOpenPosMeasure_normVol hM.isCompact hne hM.isSmoothSubmanifold
-  have : CompactSpace M := isCompact_iff_compactSpace.1 hM.isCompact
-  have hc := ((tangentialGradient_linear hM).1 P).norm
+  have hc := (continuous_tangentialGradient hM.isCompact hM.isSmoothSubmanifold P).norm
   have hae := (integral_eq_zero_iff_of_nonneg (fun _ ↦ norm_nonneg _)
-    (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1 hg
+    (integrable_normVol_of_continuous hM.isCompact hne hM.isSmoothSubmanifold hc)).1 hg
   have hz := (hc.ae_eq_iff_eq (normVol d M) continuous_const).1 hae
   have hconst : ∀ x y : M, polyFun M P x = polyFun M P y := fun x y ↦ by
     have h := abs_polyFun_sub_le hM.isCompact hM.isConnected hM.isSmoothSubmanifold P
@@ -147,7 +122,7 @@ private theorem eq_zero_of_integral_norm_gradient [Finite ι] (hM : IsAlgebraicM
 
 /-- The zero of the field `v ↦ (∑ᵢ eⱼ(xᵢ(f_v)))ⱼ` given by Theorem 2.7: there are points where
 all the functions of an orthonormal basis of `𝒫_t⁰` have sum zero. -/
-private theorem exists_sum_basis_eq_zero [Finite ι] (hM : IsAlgebraicManifold d p M) {t N m : ℕ}
+private theorem exists_sum_basis_eq_zero (hM : IsAlgebraicManifold d p M) {t N m : ℕ}
     {e : Fin m → M → ℝ} (he : IsONB (meanZeroSpace d M t) (normVol d M) e)
     {x : meanZeroSpace d M t → Fin N → M} (hx : Continuous x)
     (hpos : ∀ (f : meanZeroSpace d M t) (P : MvPolynomial (Fin n) ℝ), polyFun M P = f →
@@ -165,7 +140,11 @@ private theorem exists_sum_basis_eq_zero [Finite ι] (hM : IsAlgebraicManifold d
     refine Continuous.subtype_mk (continuous_pi fun y ↦ ?_) _
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     exact continuous_finsetSum _ fun j _ ↦ (PiLp.continuous_apply 2 _ j).mul continuous_const
-  obtain ⟨hgc, hglin⟩ := tangentialGradient_linear hM
+  have hgc : ∀ P : MvPolynomial (Fin n) ℝ, Continuous fun x : M ↦ tangentialGradient M P x :=
+    continuous_tangentialGradient hM.isCompact hM.isSmoothSubmanifold
+  have hglin : ∀ (v : Rn m) (x : M), tangentialGradient M (∑ j, v j • P j) x =
+      ∑ j, v j • tangentialGradient M (P j) x := fun v x ↦ by
+    simp only [← tangentialGradientₗ_apply, map_sum, map_smul]
   have h0 : ∀ v : Rn m,
       ∫ y, ‖∑ j, v j • tangentialGradient M (P j) y‖ ∂normVol d M = 0 → v = 0 := by
     intro v hv
@@ -173,10 +152,10 @@ private theorem exists_sum_basis_eq_zero [Finite ι] (hM : IsAlgebraicManifold d
     have h1 := eq_zero_of_integral_norm_gradient hM (by rw [hPf]; exact (f v).property.2.2) hv
     rw [hPf] at h1
     have hV : ∀ k, v k = ∫ y, (f v : M → ℝ) y * e k y ∂normVol d M := fun k ↦ by
-      have hint : ∀ j, Integrable (fun y ↦ e j y * e k y) (normVol d M) := fun j ↦ by
-        refine Continuous.integrable_of_hasCompactSupport ?_ (HasCompactSupport.of_compactSpace _)
-        exact (continuous_of_mem_polySpace (he.mem j).1).mul
-          (continuous_of_mem_polySpace (he.mem k).1)
+      have hint : ∀ j, Integrable (fun y ↦ e j y * e k y) (normVol d M) := fun j ↦
+        integrable_normVol_of_continuous hM.isCompact hne hM.isSmoothSubmanifold
+          ((continuous_of_mem_polySpace (he.mem j).1).mul
+            (continuous_of_mem_polySpace (he.mem k).1))
       simp only [f, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul, mul_assoc]
       rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul _]
       simp [integral_const_mul, he.integral_mul]

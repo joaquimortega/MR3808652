@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import AlgebraicDesigns.Designs.Basic
 public import AlgebraicDesigns.Flow.Viability
 public import AlgebraicDesigns.MZ.Basic
 public import AlgebraicDesigns.Partition.Basic
@@ -38,77 +39,6 @@ variable {n d : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin n) ℝ} {M : Set
 
 /-- The map `v ↦ v / max(|v|, ε)`. -/
 private def clamp (ε : ℝ) (v : Rn n) : Rn n := (max ‖v‖ ε)⁻¹ • v
-
-private lemma norm_clamp_le_one {ε : ℝ} (hε : 0 < ε) (v : Rn n) : ‖clamp ε v‖ ≤ 1 := by
-  have hm : 0 < max ‖v‖ ε := lt_max_of_lt_right hε
-  rw [clamp, norm_smul, norm_inv, Real.norm_of_nonneg hm.le, inv_mul_le_iff₀ hm, mul_one]
-  exact le_max_left _ _
-
-private lemma norm_clamp_sub_le {ε : ℝ} (hε : 0 < ε) (v w : Rn n) :
-    ‖clamp ε v - clamp ε w‖ ≤ 2 / ε * ‖v - w‖ := by
-  set a := max ‖v‖ ε with ha
-  set b := max ‖w‖ ε with hb
-  have ha0 : 0 < a := lt_max_of_lt_right hε
-  have hb0 : 0 < b := lt_max_of_lt_right hε
-  have haε : ε ≤ a := le_max_right _ _
-  have hab : |b - a| ≤ ‖v - w‖ := by
-    rw [abs_sub_comm]
-    exact (abs_max_sub_max_le_abs _ _ _).trans (abs_norm_sub_norm_le _ _)
-  have h1 : ‖a⁻¹ • (v - w)‖ ≤ ‖v - w‖ / ε := by
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg ha0.le, inv_mul_eq_div]
-    exact div_le_div_of_nonneg_left (norm_nonneg _) hε haε
-  have h2 : ‖(a⁻¹ - b⁻¹) • w‖ ≤ ‖v - w‖ / ε := by
-    have e : a⁻¹ - b⁻¹ = (b - a) / a / b := by
-      have := ha0.ne'
-      have := hb0.ne'
-      field_simp
-    rw [norm_smul, e, Real.norm_eq_abs, abs_div, abs_div, abs_of_pos ha0, abs_of_pos hb0]
-    calc |b - a| / a / b * ‖w‖ ≤ |b - a| / a / b * b :=
-          mul_le_mul_of_nonneg_left (le_max_left _ _)
-            (div_nonneg (div_nonneg (abs_nonneg _) ha0.le) hb0.le)
-      _ = |b - a| / a := div_mul_cancel₀ _ hb0.ne'
-      _ ≤ ‖v - w‖ / ε := div_le_div₀ (norm_nonneg _) hab hε haε
-  have hsplit : clamp ε v - clamp ε w = a⁻¹ • (v - w) + (a⁻¹ - b⁻¹) • w := by
-    rw [clamp, clamp, ← ha, ← hb, smul_sub, sub_smul]; abel
-  rw [hsplit, show 2 / ε * ‖v - w‖ = ‖v - w‖ / ε + ‖v - w‖ / ε by ring]
-  exact (norm_add_le _ _).trans (add_le_add h1 h2)
-
-private lemma differentiableAt_evalAt (P : MvPolynomial (Fin n) ℝ) (z : Rn n) :
-    DifferentiableAt ℝ (evalAt P) z :=
-  (contDiff_eval P).contDiffAt.differentiableAt (by simp)
-
-private lemma tangentialGradient_add (P Q : MvPolynomial (Fin n) ℝ) (x : M) :
-    tangentialGradient M (P + Q) x = tangentialGradient M P x + tangentialGradient M Q x := by
-  have h : gradient (evalAt (P + Q)) (x : Rn n) =
-      gradient (evalAt P) x + gradient (evalAt Q) x := by
-    have e : evalAt (P + Q) = evalAt P + evalAt Q := by
-      funext z; simp
-    rw [gradient, gradient, gradient, e,
-      fderiv_add (differentiableAt_evalAt P _) (differentiableAt_evalAt Q _), map_add]
-  unfold tangentialGradient
-  rw [← map_add]
-  exact congrArg _ h
-
-private lemma tangentialGradient_smul (c : ℝ) (P : MvPolynomial (Fin n) ℝ) (x : M) :
-    tangentialGradient M (c • P) x = c • tangentialGradient M P x := by
-  have h : gradient (evalAt (c • P)) (x : Rn n) = c • gradient (evalAt P) x := by
-    have e : evalAt (c • P) = c • evalAt P := by
-      funext z; simp
-    rw [gradient, gradient, e, fderiv_const_smul (differentiableAt_evalAt P _), map_smulₛₗ]
-    simp
-  unfold tangentialGradient
-  rw [← map_smul]
-  exact congrArg _ h
-
-private lemma tangentialGradient_C (c : ℝ) (x : M) :
-    tangentialGradient M (MvPolynomial.C c) x = 0 := by
-  have h : gradient (evalAt (MvPolynomial.C c)) (x : Rn n) = 0 := by
-    have e : evalAt (MvPolynomial.C c : MvPolynomial (Fin n) ℝ) = fun _ ↦ c := by
-      funext z; simp
-    rw [e, gradient_fun_const]
-  unfold tangentialGradient
-  rw [← map_zero (tangentSpaceAt M (x : Rn n)).starProjection]
-  exact congrArg _ h
 
 /-- Tangent vectors of a compact submanifold: `d(a + h v, M) = o(h)`. -/
 private lemma tendsto_infDist_tangent (hM : IsCompact M) (hs : IsSmoothSubmanifold d M)
@@ -184,7 +114,7 @@ private lemma exists_lipschitz_field [Finite ι] (hM : IsAlgebraicManifold d p M
     simpa only [dist_eq_norm] using hK.dist_le_mul x hx y hy
   rw [dist_eq_norm, field_apply ε Q ⟨x, hx⟩, field_apply ε Q ⟨y, hy⟩, ← hG, ← hG,
     NNReal.coe_mul, Real.coe_toNNReal _ h2, mul_assoc]
-  exact (norm_clamp_sub_le hε _ _).trans (mul_le_mul_of_nonneg_left h1 h2)
+  exact (norm_inv_max_smul_sub_le hε _ _).trans (mul_le_mul_of_nonneg_left h1 h2)
 
 /-- The integral curve of the field through a point of `M`. -/
 private lemma exists_curve [Finite ι] (hM : IsAlgebraicManifold d p M) {ε T : ℝ} (hε : 0 < ε)
@@ -196,7 +126,7 @@ private lemma exists_curve [Finite ι] (hM : IsAlgebraicManifold d p M) {ε T : 
   refine exists_integralCurve_of_tangent hM.isCompact.isClosed hL (fun z hz ↦ ?_) (fun z hz ↦ ?_)
     hT x.property
   · rw [field_apply ε Q ⟨z, hz⟩]
-    exact norm_clamp_le_one hε _
+    exact norm_inv_max_smul_le_one hε _
   · refine tendsto_infDist_tangent hM.isCompact hM.isSmoothSubmanifold hz ?_
     rw [field_apply ε Q ⟨z, hz⟩]
     exact Submodule.smul_mem _ _ (Submodule.starProjection_apply_mem _ _)
@@ -216,13 +146,6 @@ private lemma exists_section (d : ℕ) (M : Set (Rn n)) (t : ℕ) :
   · exact (MvPolynomial.mem_restrictTotalDegree _ _ _).1 (g (j f)).property
   · exact congrArg Subtype.val (LinearMap.congr_fun hg (j f))
 
-private lemma finiteDimensional_meanZeroSpace (d : ℕ) (M : Set (Rn n)) (t : ℕ) :
-    FiniteDimensional ℝ (meanZeroSpace d M t) := by
-  have : FiniteDimensional ℝ (polySpace M t) := by
-    unfold polySpace; infer_instance
-  exact Submodule.finiteDimensional_of_le (show meanZeroSpace d M t ≤ polySpace M t from
-    fun f hf ↦ hf.1)
-
 /-- The curves depend continuously on the polynomial. -/
 private lemma continuous_curve [Finite ι] (hM : IsAlgebraicManifold d p M) {t : ℕ} {ε T : ℝ}
     (hε : 0 < ε) (S : meanZeroSpace d M t →ₗ[ℝ] MvPolynomial (Fin n) ℝ) (x : M)
@@ -231,16 +154,17 @@ private lemma continuous_curve [Finite ι] (hM : IsAlgebraicManifold d p M) {t :
     (hγ : ∀ f, ∀ s ∈ Icc 0 T, HasDerivWithinAt (γ f) (field M ε (S f) (γ f s)) (Icc 0 T) s)
     {s : ℝ} (hs : s ∈ Icc 0 T) : Continuous fun f ↦ γ f s := by
   have := isCompact_iff_compactSpace.1 hM.isCompact
-  have := finiteDimensional_meanZeroSpace d M t
+  have := (isL2Space_meanZeroSpace hM.isCompact hM.isConnected.nonempty
+    hM.isSmoothSubmanifold t).finiteDimensional
   let Φ : meanZeroSpace d M t →ₗ[ℝ] C(M, Rn n) :=
     { toFun := fun f ↦ ⟨tangentialGradient M (S f),
         continuous_tangentialGradient hM.isCompact hM.isSmoothSubmanifold _⟩
       map_add' := fun f g ↦ by
         ext1 z
-        simp [tangentialGradient_add]
+        simp [← tangentialGradientₗ_apply]
       map_smul' := fun c f ↦ by
         ext1 z
-        simp [tangentialGradient_smul] }
+        simp [← tangentialGradientₗ_apply] }
   have hΦ : Continuous Φ := Φ.continuous_of_finiteDimensional
   refine continuous_iff_continuousAt.2 fun f₀ ↦ tendsto_iff_dist_tendsto_zero.2 ?_
   obtain ⟨L, hL⟩ := exists_lipschitz_field hM hε (S f₀)
@@ -256,7 +180,7 @@ private lemma continuous_curve [Finite ι] (hM : IsAlgebraicManifold d p M) {t :
   refine dist_integralCurve_le hL (fun z hz ↦ ?_) ((h0 f₀).trans (h0 f).symm) (hγM f₀)
     (hγM f) (hγ f₀) (hγ f) s hs
   rw [field_apply ε _ ⟨z, hz⟩, field_apply ε _ ⟨z, hz⟩]
-  refine (norm_clamp_sub_le hε _ _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
+  refine (norm_inv_max_smul_sub_le hε _ _).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
   exact (Φ f₀ - Φ f).norm_coe_le_norm ⟨z, hz⟩
 
 /-- The derivative of a polynomial along an integral curve of the field. -/
@@ -265,7 +189,8 @@ private lemma hasDerivWithinAt_eval_curve {ε : ℝ} (P Q : MvPolynomial (Fin n)
     (x : M) (hx : γ s = x) (hγ : HasDerivWithinAt γ (field M ε Q (γ s)) I s) :
     HasDerivWithinAt (fun s ↦ evalAt P (γ s))
       (‖tangentialGradient M P x‖ ^ 2 / max ‖tangentialGradient M P x‖ ε) I s := by
-  have h1 := (differentiableAt_evalAt P (γ s)).hasFDerivAt.comp_hasDerivWithinAt s hγ
+  have h1 := ((contDiff_eval P).differentiable (by simp) (γ s)).hasFDerivAt
+    |>.comp_hasDerivWithinAt s hγ
   refine h1.congr_deriv ?_
   rw [← inner_gradient_left, hx, field_apply, ← hPQ, clamp]
   set H := tangentialGradient M P x
@@ -290,7 +215,6 @@ theorem IsAlgebraicManifold.exists_gradientFlow [Finite ι] (hM : IsAlgebraicMan
             ∀ s ∈ Icc 0 T, HasDerivWithinAt (fun s ↦ polyFun M P (y f x s))
               (‖tangentialGradient M P (y f x s)‖ ^ 2 /
                 max ‖tangentialGradient M P (y f x s)‖ ε) (Icc 0 T) s := by
-  classical
   obtain ⟨S, hS⟩ := exists_section d M t
   choose γ h0 hγM hγ hγL using fun (f : meanZeroSpace d M t) (x : M) ↦
     exists_curve hM hε hT (S f) x
@@ -376,28 +300,6 @@ private lemma add_mul_le_of_hasDerivWithinAt {G G' : ℝ → ℝ} {T c : ℝ} (h
     0 (left_mem_Icc.2 hT) T (right_mem_Icc.2 hT) hT
   rw [sub_zero] at h
   linarith
-
-/-- The kernel: `⟨P, ∑ K_{xᵢ}⟩ = ∑ P(xᵢ)`. -/
-private lemma integral_mul_sum_kernel (hM : IsCompact M) [IsFiniteMeasure (normVol d M)] {t N : ℕ}
-    {K : M → M → ℝ} (hK : IsKernel (meanZeroSpace d M t) (normVol d M) K)
-    (f : meanZeroSpace d M t) (x : Fin N → M) :
-    ∫ y, (f : M → ℝ) y * ∑ i, K (x i) y ∂normVol d M = ∑ i, (f : M → ℝ) (x i) := by
-  have := isCompact_iff_compactSpace.1 hM
-  have hcont : ∀ g ∈ meanZeroSpace d M t, Continuous g := fun g hg ↦ by
-    obtain ⟨Q, -, rfl⟩ := hg.1
-    exact (contDiff_eval Q).continuous.comp continuous_subtypeVal
-  have hint : ∀ i, Integrable (fun y ↦ K (x i) y * (f : M → ℝ) y) (normVol d M) := fun i ↦
-    ((hcont _ (hK.mem _)).mul (hcont _ f.property)).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
-  calc ∫ y, (f : M → ℝ) y * ∑ i, K (x i) y ∂normVol d M
-      = ∫ y, ∑ i, K (x i) y * (f : M → ℝ) y ∂normVol d M := by
-        refine integral_congr_ae (.of_forall fun y ↦ ?_)
-        dsimp only
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
-    _ = ∑ i, (f : M → ℝ) (x i) := by
-        rw [integral_finsetSum _ fun i _ ↦ hint i]
-        exact Finset.sum_congr rfl fun i _ ↦ hK.reproducing _ f.property _
 
 /-- The sum of the values of `P` at the ends of the curves is positive. -/
 private lemma sum_end_pos (hM : IsAlgebraicManifold d p M) (hd : 0 < d)
@@ -508,7 +410,9 @@ theorem lemma3_3 [Finite ι] (hM : IsAlgebraicManifold d p M) (hd : 0 < d) :
   obtain ⟨Q, hQ, hQf⟩ := f.property.1
   have hQP : polyFun M Q = polyFun M P := hQf.trans hP.symm
   have hgr := tangentialGradient_congr hM.isCompact hM.isSmoothSubmanifold hQP
-  refine ⟨by rw [hP]; exact integral_mul_sum_kernel hM.isCompact hK f _, ?_⟩
+  have hV := isL2Space_meanZeroSpace hM.isCompact hne hM.isSmoothSubmanifold t
+  refine ⟨by simpa only [hP, Finset.sum_apply] using
+    integral_mul_sum_kernel hV hK (fun i ↦ y f (z i) (6 * Km ^ 2 * (c₂ * r))) f.property, ?_⟩
   rw [← hQP]
   rw [← hgr] at h1
   refine sum_end_pos hM hd hKm hN hR (mul_pos hc₂ hr0) (mul_assoc _ _ _).symm hzsup hzR

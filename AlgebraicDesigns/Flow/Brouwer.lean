@@ -11,8 +11,10 @@ public import TauCeti.AlgebraicTopology.Singular.BrouwerFixedPoint
 /-!
 # A consequence of Brouwer's theorem
 
-Theorem 2.7 of the paper (reference [10], Theorem 1.2.9), for an arbitrary bounded open set. See
-`blueprint/M07_Flow.md`.
+Theorem 2.7 of the paper (reference [10], Theorem 1.2.9), for an arbitrary bounded open set. If
+`f` has no zero in `Ω`, an Urysohn function glues `f` with the identity outside `Ω` into a field
+`g` without zeros, and Brouwer's theorem applied to `-r g / |g|` on a large ball gives a
+contradiction. See `blueprint/M07_Flow.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology RealSampling

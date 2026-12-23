@@ -45,7 +45,7 @@ theorem isL2Space_meanZeroSpace (hM : IsCompact M) (hne : M.Nonempty)
   (isL2Space_normVol hM hne hs t).mono (meanZeroSpace_le t)
 
 /-- The inner product of `f ∈ 𝒫_t⁰` with `∑ᵢ K_{xᵢ}` is `∑ᵢ f(xᵢ)`. -/
-private theorem integral_mul_sum_kernel {t : ℕ} (hV : IsL2Space (meanZeroSpace d M t) (normVol d M))
+theorem integral_mul_sum_kernel {t : ℕ} (hV : IsL2Space (meanZeroSpace d M t) (normVol d M))
     {K : M → M → ℝ} (hK : IsKernel (meanZeroSpace d M t) (normVol d M) K) {N : ℕ}
     (x : Fin N → M) {f : M → ℝ} (hf : f ∈ meanZeroSpace d M t) :
     ∫ y, f y * (∑ i, K (x i)) y ∂normVol d M = ∑ i, f (x i) := by

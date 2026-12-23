@@ -11,7 +11,12 @@ public import AlgebraicDesigns.Geometry.Normal
 /-!
 # Marcinkiewicz–Zygmund inequalities
 
-Theorem 2.4 and Corollaries 3.2 and 2.6 of the paper. See `blueprint/M06_MZ.md`.
+Theorem 2.4 and Corollaries 3.2 and 2.6 of the paper. Theorem 2.4 compares the average with the
+integral on each set of the partition, bounds the error by the tangential gradient at suitable
+points, and estimates these gradients by Cauchy inequalities on the complex tube. Corollary 3.2
+applies it to the components of a vector, and Corollary 2.6 to the polynomials that represent the
+tangential gradient. The file also has the linear structure of the tangential gradient and the
+integrability of continuous functions for `μ_M`. See `blueprint/M06_MZ.md`.
 
 ## Implementation notes
 
@@ -35,17 +40,55 @@ namespace AlgebraicDesigns
 
 variable {n d : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin n) ℝ} {M : Set (Rn n)}
 
-private theorem continuous_polyFun (P : MvPolynomial (Fin n) ℝ) : Continuous (polyFun M P) :=
-  (MvPolynomial.continuous_eval P).comp
-    (continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
+/-- A continuous function on a compact submanifold is integrable for `μ_M`. -/
+theorem integrable_normVol_of_continuous (hM : IsCompact M) (hne : M.Nonempty)
+    (hs : IsSmoothSubmanifold d M) {E : Type*} [NormedAddCommGroup E] {f : M → E}
+    (hf : Continuous f) : Integrable f (normVol d M) := by
+  have := isProbabilityMeasure_normVol hM hne hs
+  have := isCompact_iff_compactSpace.1 hM
+  exact hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
+
+private theorem differentiableAt_evalAt (P : MvPolynomial (Fin n) ℝ) (z : Rn n) :
+    DifferentiableAt ℝ (evalAt P) z :=
+  (contDiff_eval P).contDiffAt.differentiableAt (by simp)
+
+/-- The tangential gradient at a point of `M` as a linear map of the polynomial. -/
+def tangentialGradientₗ (M : Set (Rn n)) (x : M) : MvPolynomial (Fin n) ℝ →ₗ[ℝ] Rn n where
+  toFun P := tangentialGradient M P x
+  map_add' P Q := by
+    have h : gradient (evalAt (P + Q)) (x : Rn n) =
+        gradient (evalAt P) x + gradient (evalAt Q) x := by
+      have e : evalAt (P + Q) = evalAt P + evalAt Q := by
+        funext z; simp
+      rw [gradient, gradient, gradient, e,
+        fderiv_add (differentiableAt_evalAt P _) (differentiableAt_evalAt Q _), map_add]
+    unfold tangentialGradient
+    rw [← map_add]
+    exact congrArg _ h
+  map_smul' c P := by
+    have h : gradient (evalAt (c • P)) (x : Rn n) = c • gradient (evalAt P) x := by
+      have e : evalAt (c • P) = c • evalAt P := by
+        funext z; simp
+      rw [gradient, gradient, e, fderiv_const_smul (differentiableAt_evalAt P _), map_smulₛₗ]
+      simp
+    unfold tangentialGradient
+    rw [RingHom.id_apply, ← map_smul]
+    exact congrArg _ h
+
+@[simp]
+theorem tangentialGradientₗ_apply (x : M) (P : MvPolynomial (Fin n) ℝ) :
+    tangentialGradientₗ M x P = tangentialGradient M P x := rfl
+
+/-- The tangential gradient of a constant vanishes. -/
+theorem tangentialGradient_C (c : ℝ) (x : M) :
+    tangentialGradient M (MvPolynomial.C c) x = 0 := by
+  simp [tangentialGradient]
 
 private theorem continuous_aeval_coe (P : MvPolynomial (Fin n) ℝ) :
     Continuous fun z : Cn n ↦ MvPolynomial.aeval (fun j ↦ z j) P := by
-  induction P using MvPolynomial.induction_on with
-  | C a => simpa using continuous_const
-  | add P Q hP hQ => simpa only [map_add] using hP.fun_add hQ
-  | mul_X P i hP =>
-    simpa only [map_mul, MvPolynomial.aeval_X] using hP.fun_mul (PiLp.continuous_apply 2 _ i)
+  simp only [MvPolynomial.aeval_def, ← MvPolynomial.eval_map]
+  exact (MvPolynomial.continuous_eval _).comp
+    (continuous_pi fun i ↦ PiLp.continuous_apply 2 _ i)
 
 private theorem isClosed_complexZeroSet (p : ι → MvPolynomial (Fin n) ℝ) :
     IsClosed (complexZeroSet p) := by
@@ -159,13 +202,6 @@ theorem IsAlgebraicManifold.exists_sum_gradient_le (hM : IsAlgebraicManifold d p
   rw [h2, ← mul_assoc]
   exact mul_le_of_le_one_left (by positivity) h1
 
-private theorem integrable_of_continuous (hM : IsCompact M) (hne : M.Nonempty)
-    (hs : IsSmoothSubmanifold d M) {E : Type*} [NormedAddCommGroup E] {f : M → E}
-    (hf : Continuous f) : Integrable f (normVol d M) := by
-  have := isProbabilityMeasure_normVol hM hne hs
-  have := isCompact_iff_compactSpace.1 hM
-  exact hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
-
 /-- The error of the quadrature with one point in each set of an area regular partition. -/
 private theorem average_sub_integral (hM : IsCompact M) (hne : M.Nonempty)
     (hs : IsSmoothSubmanifold d M) {N : ℕ} {R : Fin N → Set M}
@@ -173,7 +209,7 @@ private theorem average_sub_integral (hM : IsCompact M) (hne : M.Nonempty)
     (N : ℝ)⁻¹ * ∑ i, f (x i) - ∫ z, f z ∂normVol d M =
       ∑ i, ∫ z in R i, (f (x i) - f z) ∂normVol d M := by
   have := isProbabilityMeasure_normVol hM hne hs
-  have hint := integrable_of_continuous hM hne hs hf
+  have hint := integrable_normVol_of_continuous hM hne hs hf
   have h : ∫ z, f z ∂normVol d M = ∑ i, ∫ z in R i, f z ∂normVol d M := by
     rw [← setIntegral_univ, ← hR.iUnion_eq,
       integral_iUnion_ae (fun i ↦ (hR.isClosed i).measurableSet.nullMeasurableSet)
@@ -307,7 +343,8 @@ private theorem theorem2_4_large (hM : IsAlgebraicManifold d p M) (hd : 0 < d) {
   rw [hJ, average_sub_integral hcpt hcon.nonempty hs hR x
     (f := fun z ↦ |polyFun M P z|) (continuous_polyFun P).abs, ← hJ]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  have hint := integrable_of_continuous hcpt hcon.nonempty hs (continuous_polyFun (M := M) P)
+  have hint := integrable_normVol_of_continuous hcpt hcon.nonempty hs
+    (continuous_polyFun (M := M) P)
   refine (Finset.sum_le_sum fun i _ ↦ abs_integral_le_integral_abs.trans ?_).trans
     (hsum.trans ((mul_le_mul_of_nonneg_left hg (by positivity)).trans ?_))
   · have := isProbabilityMeasure_normVol hcpt hcon.nonempty hs
@@ -318,8 +355,10 @@ private theorem theorem2_4_large (hM : IsAlgebraicManifold d p M) (hd : 0 < d) {
   · rw [← mul_assoc]
     exact mul_le_mul_of_nonneg_right hrC hJ0
 
-/-- **Theorem 2.4** (Marcinkiewicz–Zygmund inequalities). Only the outer balls of (2) are
-needed. -/
+/-- **Theorem 2.4** (Marcinkiewicz–Zygmund inequalities). If `N ≥ A t^d`, `R` is an area regular
+partition with each set in a ball of radius `c₂ N^{-1/d}`, and `x_i ∈ R_i`, then the average of
+`|P(x_i)|` is between `1/2` and `3/2` times the integral of `|P|`, for `P` of degree at most `t`.
+Only the outer balls of (2) are needed. -/
 theorem theorem2_4 (hM : IsAlgebraicManifold d p M) (hd : 0 < d) {c₂ : ℝ} (hc₂ : 0 < c₂) :
     ∃ A : ℝ, 0 < A ∧ ∀ t N : ℕ, A * (t : ℝ) ^ d ≤ N → ∀ R : Fin N → Set M,
       IsAreaRegularPartition d M R →
@@ -387,9 +426,9 @@ private theorem vector_bounds (hM : IsCompact M) (hne : M.Nonempty)
       (N : ℝ)⁻¹ * ∑ i, ‖polyVec M Q (x i)‖ ≤
         3 / 2 * √m * ∫ y, ‖polyVec M Q y‖ ∂normVol d M := by
   have hint : ∀ j, Integrable (fun y ↦ |polyFun M (Q j) y|) (normVol d M) := fun j ↦
-    (integrable_of_continuous hM hne hs (continuous_polyFun (Q j))).abs
+    (integrable_normVol_of_continuous hM hne hs (continuous_polyFun (Q j))).abs
   have hintv : Integrable (fun y ↦ ‖polyVec M Q y‖) (normVol d M) :=
-    (integrable_of_continuous hM hne hs (continuous_polyVec Q)).norm
+    (integrable_normVol_of_continuous hM hne hs (continuous_polyVec Q)).norm
   have hsint := integrable_finsetSum Finset.univ fun j _ ↦ hint j
   set S := (N : ℝ)⁻¹ * ∑ i, ‖polyVec M Q (x i)‖ with hS
   set T := ∑ j, (N : ℝ)⁻¹ * ∑ i, |polyFun M (Q j) (x i)| with hT
@@ -492,10 +531,6 @@ theorem corollary3_2_of_le (hM : IsAlgebraicManifold d p M) (hd : 0 < d) (k : �
   · refine h2.trans (mul_le_mul_of_nonneg_right ?_ hI0)
     linarith [Real.sqrt_nonneg (m : ℝ)]
 
-private theorem tangentialGradient_C (c : ℝ) (x : M) :
-    tangentialGradient M (MvPolynomial.C c) x = 0 := by
-  simp [tangentialGradient]
-
 /-- The vector of polynomials of `exists_polynomial_gradient` is comparable to the tangential
 gradient. -/
 private theorem norm_polyVec_bounds (hM : IsCompact M) (hne : M.Nonempty)
@@ -539,9 +574,9 @@ private theorem gradient_bounds (hM : IsCompact M) (hne : M.Nonempty)
   set S := (N : ℝ)⁻¹ * ∑ i, ‖tangentialGradient M P (x i)‖ with hS
   set T := (N : ℝ)⁻¹ * ∑ i, ‖polyVec M V (x i)‖ with hT
   have hint : Integrable (fun y ↦ ‖tangentialGradient M P y‖) (normVol d M) :=
-    (integrable_of_continuous hM hne hs (continuous_tangentialGradient hM hs P)).norm
+    (integrable_normVol_of_continuous hM hne hs (continuous_tangentialGradient hM hs P)).norm
   have hintv : Integrable (fun y ↦ ‖polyVec M V y‖) (normVol d M) :=
-    (integrable_of_continuous hM hne hs (continuous_polyVec V)).norm
+    (integrable_normVol_of_continuous hM hne hs (continuous_polyVec V)).norm
   have hIJ : w₀ * I ≤ J := by
     rw [hI, ← integral_const_mul]
     exact integral_mono (hint.const_mul _) hintv fun y ↦ (hV y).1

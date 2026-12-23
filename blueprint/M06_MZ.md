@@ -14,3 +14,10 @@
 NOTEBOOK: the paper needs `m = n` in Corollary 2.6, and `n` can be larger than `2d` (a curve in `ℝ³`); so Corollary 3.2 must be stated for all `m`, with `√m` in the constant, and in Corollary 2.6 `√d` must be `√n`. For `t = 0`, `k ≥ 1` the corollary is false (all `N` would be allowed).
 **`corollary2_6`.** `k, W, V` of `exists_polynomial_gradient`; `0 < w_0 ≤ W ≤ w_1` on the compact `M`. `polyVec M (V P)(x) = W(x)∇_MP(x)`, of degree `≤ t + k`. `corollary3_2` with `m = n`: with `K = max(2√n, (3/2)√n)·w_1/w_0` (plus `1`, to have `K > 0` for `n = 0`; `d > 0` gives `n > 0`):
 `(1/N)Σ|∇_MP(x_i)| ≤ w_0^{-1}(1/N)Σ|V| ≤ w_0^{-1}(3/2)√n∫|V| ≤ K∫|∇_MP|`, and the same for the other one. `K` does not depend on `c_2`; `A` does. For `t = 0`: `P` is constant, `∇_MP = 0`.
+
+## Implementation notes
+
+* `Continuous (polyFun M P)` is `RealSampling.continuous_polyFun`.
+* `MZ/Basic.lean` has public helpers used by the later modules: `integrable_normVol_of_continuous`
+  (a continuous function is integrable for `μ_M`), the linear map `tangentialGradientₗ` and
+  `tangentialGradient_C`.

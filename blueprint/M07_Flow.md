@@ -26,3 +26,11 @@ Let `∫|∇_MP| = 1`, `P|_M = f`. `P` has no bound for its degree: replace it b
 3. *Conclusion*: `(1/N)ΣP(x_i(f)) ≥ s_0/(2K) - 2ρK = 3Kρ - 2Kρ = Kρ > 0` (mean value inequality for the function of `s`: `image_le_of_deriv…`, `Convex.mul_sub_le_image_sub_of_le_deriv` or the version with `HasDerivWithinAt`).
 4. *Kernel*: `∫P·Σ_iK(x_i(f),·) = Σ_iP(x_i(f))` from the reproducing property (`IsKernel.reproducing`, after exchanging sum and integral; `polyFun M P = f ∈ 𝒫_t⁰`, integrability by continuity on the compact `M`).
 NOTEBOOK: the paper removes from `R_i` the points `x_j'` (then `R_i'` is not closed and the ball `B(c_1')` must avoid them). It is enough to add `x_i'` to `R_i`. Also, `A` must be the constant of Corollary 2.6 for `c_2'`, which depends on `K_M`; this is possible because `K_M` does not depend on `c_2`.
+
+## Implementation notes
+
+* `Flow/Viability.lean` works in a finite-dimensional normed space; no inner product is needed.
+* SIMPLIFICATION: the extension of the field to the whole space and the field
+  `∇_M P / max(|∇_M P|, ε)` use the same two lemmas on `v ↦ v / max(|v|, ε)`
+  (`norm_inv_max_smul_le_one`, `norm_inv_max_smul_sub_le`).
+* The reproducing identity in Lemma 3.3 is `integral_mul_sum_kernel` of `Designs/Basic.lean`.

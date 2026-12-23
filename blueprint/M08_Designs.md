@@ -18,4 +18,7 @@ on `∂Ω`, `n(v) = 1` (continuity). There `⟨v,F(v)⟩ = Σ_if_v(x_i(f_v)) > 0
 ## Implementation notes
 * SIMPLIFICATION (`IsDesign.tight`): with `(1/N)K(x_j, x_l) = δ_{jl}` the orthogonality is the reproducing property alone (symmetry of `K` is not needed), and linear independence follows by evaluation at the points `x_l`.
 * `Designs/Basic` exports two helpers for `Designs/Main`: `isL2Space_meanZeroSpace` and `isDesign_of_sum_eq_zero` (if every `f ∈ 𝒫_t⁰` has `∑ᵢ f(xᵢ) = 0`, the points are a design); so `Main` does not go through `∑ᵢ K_{xᵢ} = 0`.
-* (`theorem2_2`) The continuity and linearity in `P` of `∇_M P` come from `IsAlgebraicManifold.exists_polynomial_gradient` (`Geometry/Normal`): `∇_M P = V P / W` with `V` linear and `W > 0` on `M`.
+* `integral_mul_sum_kernel` (`Designs/Basic.lean`) is public: Lemma 3.3 uses it too.
+* In the proof of Theorem 2.2 the continuity of the tangential gradient is
+  `continuous_tangentialGradient` and its linearity is `tangentialGradientₗ`, so the polynomial
+  representation of the gradient is not used there.
