@@ -17,3 +17,5 @@
   Tau Ceti's `OpenPartialHomeomorph.contDiffOn_symm_of_isInvertible_fderiv`, applied to the local
   homeomorphism restricted to the open set where the derivative is invertible. The completion of
   `DF(x)` to a bijection is the private lemma `exists_prod_bijective`.
+* Ellipsoids: the derivative of the equation in the radial direction at a point of the ellipsoid equals `2`; this gives both the nonvanishing of the gradient and the surjectivity needed in `isSmoothSubmanifold_of_equations`.
+* Spheres: injectivity of the restriction in each degree is Tau Ceti `MvPolynomial.IsHomogeneous.eq_zero_of_sphereEval_eq_zero`.

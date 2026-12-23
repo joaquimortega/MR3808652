@@ -33,15 +33,18 @@ variable {m k : ℕ} {A : Matrix (Fin m) (Fin m) ℝ}
 def reflMatrix (v : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℝ :=
   1 - (2 / (v ⬝ᵥ v)) • vecMulVec v v
 
+/-- A reflection matrix is symmetric. -/
 lemma transpose_reflMatrix (v : Fin m → ℝ) : (reflMatrix v)ᵀ = reflMatrix v := by
   rw [reflMatrix, transpose_sub, transpose_one, transpose_smul, transpose_vecMulVec]
 
+/-- The action of a reflection matrix on a vector. -/
 lemma reflMatrix_mulVec (v x : Fin m → ℝ) :
     reflMatrix v *ᵥ x = x - (2 / (v ⬝ᵥ v) * (v ⬝ᵥ x)) • v := by
   rw [reflMatrix, sub_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
     smul_smul]
 
-/-- A reflection in a vector annihilated by a symmetric matrix commutes away. -/
+/-- Conjugation by the reflection in a vector annihilated by a symmetric matrix does not change
+it. -/
 lemma refl_conj_of_mulVec_eq_zero {v : Fin m → ℝ} (hs : Aᵀ = A) (hv : A *ᵥ v = 0) :
     reflMatrix v * A * reflMatrix v = A := by
   have hv' : v ᵥ* A = 0 := by rw [← mulVec_transpose, hs, hv]
@@ -51,6 +54,7 @@ lemma refl_conj_of_mulVec_eq_zero {v : Fin m → ℝ} (hs : Aᵀ = A) (hv : A *�
   rw [h1, reflMatrix, Matrix.mul_sub, Matrix.mul_one, Matrix.mul_smul, mul_vecMulVec, hv]
   simp
 
+/-- Conjugation by the reflection in a fixed vector of a symmetric matrix does not change it. -/
 lemma refl_conj_of_mulVec_eq_self {v : Fin m → ℝ} (hs : Aᵀ = A) (hv : A *ᵥ v = v)
     (h0 : v ≠ 0) : reflMatrix v * A * reflMatrix v = A := by
   have hv' : v ᵥ* A = v := by rw [← mulVec_transpose, hs, hv]
@@ -167,6 +171,8 @@ lemma joinedIn_refl_aux {v b c : Fin m → ℝ} {β γ : ℝ} (hA : A ∈ projMa
   rw [key]
   exact joinedIn_rotate hA hb hc hbb hcc hbc θ
 
+/-- A projection of rank `k` is joined to its conjugate by any reflection, inside the projections
+of rank `k`. -/
 lemma joinedIn_refl {v : Fin m → ℝ} (hA : A ∈ projMatrices k m) :
     JoinedIn (projMatrices k m) A (reflMatrix v * A * reflMatrix v) := by
   obtain ⟨hs, hi, -⟩ := id hA
@@ -181,9 +187,8 @@ lemma joinedIn_refl {v : Fin m → ℝ} (hA : A ∈ projMatrices k m) :
   have hAc : A *ᵥ c = 0 := by rw [hcdef, mulVec_sub, ← hbdef, hAb, sub_self]
   have hbc : b ⬝ᵥ c = 0 := by
     rw [hbdef, ← vecMul_transpose, hs, ← dotProduct_mulVec, hAc, dotProduct_zero]
-  have hpos (x : Fin m → ℝ) (hx : x ≠ 0) : 0 < x ⬝ᵥ x :=
-    (Finset.sum_nonneg fun i _ ↦ mul_self_nonneg (x i)).lt_of_ne'
-      (mt dotProduct_self_eq_zero.1 hx)
+  have hpos (x : Fin m → ℝ) (hx : x ≠ 0) : 0 < x ⬝ᵥ x := by
+    simpa using dotProduct_self_star_pos_iff.2 hx
   have hb0 := hpos b h1
   have hc0 := hpos c (sub_ne_zero.2 (Ne.symm h2))
   set β := Real.sqrt (b ⬝ᵥ b)
@@ -205,6 +210,7 @@ def isoMatrix (O : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSpace ℝ 
     Matrix (Fin m) (Fin m) ℝ :=
   toEuclideanLin.symm (O.toLinearEquiv : EuclideanSpace ℝ (Fin m) →ₗ[ℝ] EuclideanSpace ℝ (Fin m))
 
+/-- `isoMatrix O` acts as `O`. -/
 lemma toLp_isoMatrix_mulVec (O : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m))
     (x : EuclideanSpace ℝ (Fin m)) : WithLp.toLp 2 (isoMatrix O *ᵥ x.ofLp) = O x := by
   rw [← toLpLin_apply]
@@ -212,14 +218,17 @@ lemma toLp_isoMatrix_mulVec (O : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] Eucli
   rw [isoMatrix, LinearEquiv.apply_symm_apply]
   rfl
 
+/-- Matrices with the same action on `EuclideanSpace` are equal. -/
 lemma matrix_ext_toLp {M N : Matrix (Fin m) (Fin m) ℝ}
     (h : ∀ x : EuclideanSpace ℝ (Fin m), WithLp.toLp 2 (M *ᵥ x.ofLp) =
       WithLp.toLp 2 (N *ᵥ x.ofLp)) : M = N :=
   ext_of_mulVec_single fun i ↦ WithLp.toLp_injective 2 (h (WithLp.toLp 2 (Pi.single i 1)))
 
+/-- The matrix of the identity isometry. -/
 lemma isoMatrix_one : isoMatrix (1 : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] _) = 1 :=
   matrix_ext_toLp fun x ↦ by rw [toLp_isoMatrix_mulVec, one_mulVec]; rfl
 
+/-- The matrix of a product of isometries. -/
 lemma isoMatrix_mul (O P : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m)) :
     isoMatrix (O * P) = isoMatrix O * isoMatrix P :=
   matrix_ext_toLp fun x ↦ by
@@ -231,17 +240,16 @@ lemma isoMatrix_mul (O P : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSp
     rw [h', h]
     rfl
 
+/-- The matrix of a linear isometry is orthogonal. -/
 lemma transpose_isoMatrix_mul (O : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin m)) :
     (isoMatrix O)ᵀ * isoMatrix O = 1 := by
-  ext i j
-  have h := O.inner_map_map (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
-  rw [← toLp_isoMatrix_mulVec O, ← toLp_isoMatrix_mulVec O,
-    EuclideanSpace.inner_toLp_toLp] at h
-  simp only [PiLp.ofLp_single, mulVec_single_one, star_trivial] at h
-  rw [EuclideanSpace.inner_single_left] at h
-  simp only [PiLp.single_apply, map_one, one_mul] at h
-  exact (dotProduct_comm _ _).trans (h.trans (Matrix.one_apply (i := i) (j := j)).symm)
+  have h : isoMatrix O = O.toLinearEquiv.toLinearMap.toMatrix
+      (EuclideanSpace.basisFun (Fin m) ℝ).toBasis (EuclideanSpace.basisFun (Fin m) ℝ).toBasis := by
+    rw [isoMatrix, toEuclideanLin_eq_toLin_orthonormal, toLin_symm]
+  rw [h]
+  exact (mem_orthogonalGroup_iff' _ _).1 (O.toMatrix_mem_unitaryGroup _ _)
 
+/-- The matrix of the reflection in the hyperplane orthogonal to `v`. -/
 lemma isoMatrix_reflection (v : EuclideanSpace ℝ (Fin m)) :
     isoMatrix (ℝ ∙ v)ᗮ.reflection = reflMatrix v.ofLp :=
   matrix_ext_toLp fun x ↦ by

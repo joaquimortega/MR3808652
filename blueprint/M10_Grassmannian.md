@@ -13,3 +13,9 @@
 5. *Rank*. The gradients of the equations at `A` span the orthogonal of the kernel of the differential `H ↦ (Hᵀ - H, AH + HA - H, tr H)`. For `T = {H = Hᵀ : AH + HA = H}`: `AHA = 0` and `(1-A)H(1-A) = 0`, so `tr H = 0` automatically, and `H ↦ (1-A)HA` is a bijection of `T` with `H_A`, with inverse `B ↦ B + Bᵀ`. So `dim T = k(m-k)` and the span has dimension `m² - k(m-k)`.
 `k(m-k)` in `ℕ`; the cases `k = 0`, `k = m` (one point, dimension `0`) are included.
 **`exists_isDesign_grassmannian`**: `theorem2_2` and `proposition2_1`.
+
+## Implementation notes
+- Files: matrix facts (chart, tangent space) in `Examples/GrassmannianChart`, path connectedness in `Examples/GrassmannianConnected`, the theorems in `Examples/Grassmannian`.
+- SIMPLIFICATION (step 3): `r_v b₀ = w_θ` exactly for a suitable `θ`; no sign is needed.
+- Step 4: the chart is defined on all of `H_A`, so the parameter domain is `univ`.
+- Names: `fderiv_{symm,idem,trace}_eq` are now `fderiv_grassmannianPoly_{inl,inr_inl,inr_inr}`; `finrank_span_gradient` is `finrank_span_gradient_grassmannianPoly`; `one_sub_mul_self` and `inv_chartGram_mul` are gone (Mathlib `IsIdempotentElem.one_sub`, private `inv_mul_comm`).

@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import AlgebraicDesigns.Geometry.Implicit
 public import AlgebraicDesigns.Designs.Main
 public import AlgebraicDesigns.Examples.GrassmannianConnected
 
@@ -22,8 +21,6 @@ are in `AlgebraicDesigns/Examples/GrassmannianChart.lean` (chart, tangent space)
 
 * The submanifold property is proved with the explicit charts `B ↦ J S⁻¹ Jᵀ`; they are defined
   on the whole parameter space.
-* SIMPLIFICATION: in the connectedness proof the reflection sends `b₀` exactly to `w_θ` for a
-  suitable `θ` (no sign is needed).
 -/
 
 open MeasureTheory Metric Set Filter Topology RealSampling
@@ -56,26 +53,49 @@ def grassmannianPoly (k m : ℕ) :
   | .inr (.inl (i, j)) => ∑ l, entryPoly i l * entryPoly l j - entryPoly i j
   | .inr (.inr _) => ∑ l, entryPoly l l - MvPolynomial.C (k : ℝ)
 
+/-- The values of the equations `Aᵀ = A`. -/
+lemma evalAt_grassmannianPoly_inl (k : ℕ) (i j : Fin m) :
+    evalAt (grassmannianPoly k m (.inl (i, j))) =
+      fun y ↦ toMatrix y j i - toMatrix y i j := by
+  funext y; simp [evalAt, grassmannianPoly, entryPoly, toMatrix]
+
+/-- The values of the equations `A² = A`. -/
+lemma evalAt_grassmannianPoly_inr_inl (k : ℕ) (i j : Fin m) :
+    evalAt (grassmannianPoly k m (.inr (.inl (i, j)))) =
+      fun y ↦ ∑ l, toMatrix y i l * toMatrix y l j - toMatrix y i j := by
+  funext y; simp [evalAt, grassmannianPoly, entryPoly, toMatrix]
+
+/-- The values of the equation `tr A = k`. -/
+lemma evalAt_grassmannianPoly_inr_inr (k : ℕ) (u : Unit) :
+    evalAt (grassmannianPoly k m (.inr (.inr u))) =
+      fun y ↦ ∑ l, toMatrix y l l - (k : ℝ) := by
+  funext y; simp [evalAt, grassmannianPoly, entryPoly, toMatrix]
+
 /-- The Grassmannian is the set of all the common zeros of its equations. -/
 theorem grassmannian_eq_zeroSet (k m : ℕ) :
     grassmannian k m = zeroSet (grassmannianPoly k m) := by
   ext x
   constructor
-  · rintro ⟨h1, h2, h3⟩ i
-    rcases i with ⟨i, j⟩ | ⟨i, j⟩ | u
-    · have := congrFun (congrFun h1 i) j
-      simp [grassmannianPoly, entryPoly, toMatrix] at this ⊢; linarith
-    · have := congrFun (congrFun h2 i) j
-      simp [grassmannianPoly, entryPoly, toMatrix, Matrix.mul_apply] at this ⊢; linarith
-    · simp [grassmannianPoly, entryPoly, toMatrix, Matrix.trace] at h3 ⊢; linarith
+  · rintro ⟨h1, h2, h3⟩ (⟨i, j⟩ | ⟨i, j⟩ | u)
+    · rw [evalAt_grassmannianPoly_inl]
+      exact sub_eq_zero.2 (congrFun (congrFun h1 i) j)
+    · rw [evalAt_grassmannianPoly_inr_inl]
+      exact sub_eq_zero.2 (congrFun (congrFun h2 i) j)
+    · rw [evalAt_grassmannianPoly_inr_inr]
+      exact sub_eq_zero.2 h3
   · intro h
     refine ⟨?_, ?_, ?_⟩
-    · ext i j; have := h (.inl (i, j))
-      simp [grassmannianPoly, entryPoly, toMatrix] at this ⊢; linarith
-    · ext i j; have := h (.inr (.inl (i, j)))
-      simp [grassmannianPoly, entryPoly, toMatrix, Matrix.mul_apply] at this ⊢; linarith
-    · have := h (.inr (.inr ()))
-      simp [grassmannianPoly, entryPoly, toMatrix, Matrix.trace] at this ⊢; linarith
+    · ext i j
+      have h1 : evalAt (grassmannianPoly k m (.inl (i, j))) x = 0 := h _
+      rw [evalAt_grassmannianPoly_inl] at h1
+      exact sub_eq_zero.1 h1
+    · ext i j
+      have h2 : evalAt (grassmannianPoly k m (.inr (.inl (i, j)))) x = 0 := h _
+      rw [evalAt_grassmannianPoly_inr_inl] at h2
+      exact sub_eq_zero.1 h2
+    · have h3 : evalAt (grassmannianPoly k m (.inr (.inr ()))) x = 0 := h _
+      rw [evalAt_grassmannianPoly_inr_inr] at h3
+      exact sub_eq_zero.1 h3
 
 /-! ### Transfer from matrices -/
 
@@ -97,11 +117,13 @@ def toMatrixEquiv : Rn (m * m) ≃ₗ[ℝ] Matrix (Fin m) (Fin m) ℝ where
 def toMatrixCLE : Rn (m * m) ≃L[ℝ] Matrix (Fin m) (Fin m) ℝ :=
   toMatrixEquiv.toContinuousLinearEquiv
 
+/-- The Grassmannian is the image of the projections of rank `k` in `ℝ^{m²}`. -/
 lemma grassmannian_eq_image (k m : ℕ) :
     grassmannian k m = toMatrixCLE.symm '' projMatrices k m := by
   rw [ContinuousLinearEquiv.image_symm_eq_preimage]
   rfl
 
+/-- The Grassmannian is compact. -/
 lemma isCompact_grassmannian (k m : ℕ) : IsCompact (grassmannian k m) := by
   refine Metric.isCompact_of_isClosed_isBounded ?_ ?_
   · have h : IsClosed (projMatrices k m) := by
@@ -124,6 +146,7 @@ lemma isCompact_grassmannian (k m : ℕ) : IsCompact (grassmannian k m) := by
           simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.transpose_apply, sq]
       _ = k := by rw [hs, hi, ht]
 
+/-- There are projections of every rank `k ≤ m`. -/
 lemma nonempty_projMatrices {k m : ℕ} (hk : k ≤ m) : (projMatrices k m).Nonempty := by
   refine ⟨Matrix.diagonal fun i ↦ if i.val < k then 1 else 0, Matrix.diagonal_transpose _, ?_, ?_⟩
   · rw [Matrix.diagonal_mul_diagonal]
@@ -132,6 +155,7 @@ lemma nonempty_projMatrices {k m : ℕ} (hk : k ≤ m) : (projMatrices k m).None
     split_ifs <;> simp
   · rw [Matrix.trace_diagonal, Finset.sum_boole, Fin.card_filter_val_lt, min_eq_right hk]
 
+/-- The Grassmannian is connected. -/
 lemma isConnected_grassmannian {k m : ℕ} (hk : k ≤ m) : IsConnected (grassmannian k m) := by
   rw [grassmannian_eq_image]
   exact ((isPathConnected_projMatrices (nonempty_projMatrices hk)).image
@@ -139,6 +163,7 @@ lemma isConnected_grassmannian {k m : ℕ} (hk : k ≤ m) : IsConnected (grassma
 
 /-! ### The charts -/
 
+/-- The Grassmannian is a submanifold of dimension `k (m - k)`. -/
 lemma isSmoothSubmanifold_grassmannian {k m : ℕ} (hk : k ≤ m) :
     IsSmoothSubmanifold (k * (m - k)) (grassmannian k m) := by
   intro x hx
@@ -196,44 +221,43 @@ lemma isSmoothSubmanifold_grassmannian {k m : ℕ} (hk : k ≤ m) :
 /-- The entry `(i, j)` as a linear form. -/
 def entryCLM (i j : Fin m) : Rn (m * m) →L[ℝ] ℝ := EuclideanSpace.proj (finProdFinEquiv (i, j))
 
+/-- The derivative of a matrix entry. -/
 lemma hasFDerivAt_entry (i j : Fin m) (x : Rn (m * m)) :
     HasFDerivAt (fun y ↦ toMatrix y i j) (entryCLM i j) x :=
   (entryCLM i j).hasFDerivAt
 
-lemma fderiv_symm_eq (k : ℕ) (i j : Fin m) (x v : Rn (m * m)) :
+/-- The derivative of the equations `Aᵀ = A`. -/
+lemma fderiv_grassmannianPoly_inl (k : ℕ) (i j : Fin m) (x v : Rn (m * m)) :
     fderiv ℝ (evalAt (grassmannianPoly k m (.inl (i, j)))) x v =
       toMatrix v j i - toMatrix v i j := by
-  have h : evalAt (grassmannianPoly k m (.inl (i, j))) =
-      fun y ↦ toMatrix y j i - toMatrix y i j := by
-    funext y; simp [evalAt, grassmannianPoly, entryPoly, toMatrix]
-  rw [h, ((hasFDerivAt_entry j i x).fun_sub (hasFDerivAt_entry i j x)).fderiv]
+  rw [evalAt_grassmannianPoly_inl, 
+    ((hasFDerivAt_entry j i x).fun_sub (hasFDerivAt_entry i j x)).fderiv]
   rfl
 
-lemma fderiv_idem_eq (k : ℕ) (i j : Fin m) (x v : Rn (m * m)) :
+/-- The derivative of the equations `A² = A`. -/
+lemma fderiv_grassmannianPoly_inr_inl (k : ℕ) (i j : Fin m) (x v : Rn (m * m)) :
     fderiv ℝ (evalAt (grassmannianPoly k m (.inr (.inl (i, j))))) x v =
       (toMatrix x * toMatrix v + toMatrix v * toMatrix x) i j - toMatrix v i j := by
-  have h : evalAt (grassmannianPoly k m (.inr (.inl (i, j)))) =
-      fun y ↦ ∑ l, toMatrix y i l * toMatrix y l j - toMatrix y i j := by
-    funext y; simp [evalAt, grassmannianPoly, entryPoly, toMatrix]
   have hd := (HasFDerivAt.fun_sum (u := Finset.univ) fun l _ ↦
     (hasFDerivAt_entry i l x).fun_mul (hasFDerivAt_entry l j x)).fun_sub (hasFDerivAt_entry i j x)
-  rw [h, hd.fderiv]
+  rw [evalAt_grassmannianPoly_inr_inl, hd.fderiv]
   simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply, add_apply, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul, Matrix.add_apply, Matrix.mul_apply, Finset.sum_add_distrib]
   congr 2
   exact Finset.sum_congr rfl fun l _ ↦ mul_comm _ _
 
-lemma fderiv_trace_eq (k : ℕ) (x v : Rn (m * m)) :
+/-- The derivative of the equation `tr A = k`. -/
+lemma fderiv_grassmannianPoly_inr_inr (k : ℕ) (x v : Rn (m * m)) :
     fderiv ℝ (evalAt (grassmannianPoly k m (.inr (.inr ())))) x v = (toMatrix v).trace := by
-  have h : evalAt (grassmannianPoly k m (.inr (.inr ()))) =
-      fun y ↦ ∑ l, toMatrix y l l - (k : ℝ) := by
-    funext y; simp [evalAt, grassmannianPoly, entryPoly, toMatrix]
   have hd := (HasFDerivAt.fun_sum (u := Finset.univ) fun l _ ↦
     hasFDerivAt_entry l l x).sub_const (k : ℝ)
-  rw [h, hd.fderiv, FunLike.coe_sum, Finset.sum_apply]
+  rw [evalAt_grassmannianPoly_inr_inr, hd.fderiv, FunLike.coe_sum, Finset.sum_apply]
   rfl
 
-lemma finrank_span_gradient {k m : ℕ} (hk : k ≤ m) {x : Rn (m * m)} (hx : x ∈ grassmannian k m) :
+/-- At the points of the Grassmannian the gradients of the equations span a space of dimension
+`m² - k (m - k)`. -/
+lemma finrank_span_gradient_grassmannianPoly {k m : ℕ} (hk : k ≤ m) {x : Rn (m * m)}
+    (hx : x ∈ grassmannian k m) :
     Module.finrank ℝ (Submodule.span ℝ
       (range fun i ↦ gradient (evalAt (grassmannianPoly k m i)) x)) + k * (m - k) = m * m := by
   set S := Submodule.span ℝ (range fun i ↦ gradient (evalAt (grassmannianPoly k m i)) x) with hS
@@ -253,19 +277,19 @@ lemma finrank_span_gradient {k m : ℕ} (hk : k ≤ m) {x : Rn (m * m)} (hx : x 
       refine ⟨?_, ?_, ?_⟩
       · ext i j
         have := h (.inl (i, j))
-        rw [fderiv_symm_eq] at this
+        rw [fderiv_grassmannianPoly_inl] at this
         exact sub_eq_zero.1 this
       · ext i j
         have := h (.inr (.inl (i, j)))
-        rw [fderiv_idem_eq] at this
+        rw [fderiv_grassmannianPoly_inr_inl] at this
         exact sub_eq_zero.1 this
-      · exact (fderiv_trace_eq k x v).symm.trans (h (.inr (.inr ())))
+      · exact (fderiv_grassmannianPoly_inr_inr k x v).symm.trans (h (.inr (.inr ())))
     · rintro ⟨h1, h2, h3⟩ (⟨i, j⟩ | ⟨i, j⟩ | _)
-      · rw [fderiv_symm_eq]
+      · rw [fderiv_grassmannianPoly_inl]
         exact sub_eq_zero.2 (congrFun (congrFun h1 i) j)
-      · rw [fderiv_idem_eq]
+      · rw [fderiv_grassmannianPoly_inr_inl]
         exact sub_eq_zero.2 (congrFun (congrFun h2 i) j)
-      · exact (fderiv_trace_eq k x v).trans h3
+      · exact (fderiv_grassmannianPoly_inr_inr k x v).trans h3
   have h := Submodule.finrank_add_finrank_orthogonal S
   rwa [hker, LinearEquiv.finrank_map_eq, finrank_tangent hk hA, finrank_euclideanSpace_fin] at h
 
@@ -273,7 +297,7 @@ lemma finrank_span_gradient {k m : ℕ} (hk : k ≤ m) {x : Rn (m * m)} (hx : x 
 theorem isAlgebraicManifold_grassmannian {k m : ℕ} (hk : k ≤ m) :
     IsAlgebraicManifold (k * (m - k)) (grassmannianPoly k m) (grassmannian k m) :=
   ⟨isCompact_grassmannian k m, isConnected_grassmannian hk, isSmoothSubmanifold_grassmannian hk,
-    (grassmannian_eq_zeroSet k m).subset, fun _ hx ↦ finrank_span_gradient hk hx⟩
+    (grassmannian_eq_zeroSet k m).subset, fun _ hx ↦ finrank_span_gradient_grassmannianPoly hk hx⟩
 
 /-- **Designs in the Grassmannian**: there are `t`-designs in `G(k, ℝᵐ)` with `N` points for all
 `N ≥ C t^{k(m-k)}`, and a `t`-design has at least `c t^{k(m-k)}` points. -/

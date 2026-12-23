@@ -49,14 +49,16 @@ theorem ellipsoid_eq_zeroSet {d : ℕ} (a : Fin (d + 1) → ℝ) :
   ext x
   simp [ellipsoid, zeroSet, ellipsoidPoly, sub_eq_zero, div_eq_inv_mul]
 
+private theorem evalAt_ellipsoidPoly {d : ℕ} (a : Fin (d + 1) → ℝ) :
+    evalAt (ellipsoidPoly a) = fun y : Rn (d + 1) ↦ ∑ i, ((a i)⁻¹ * y i) ^ 2 - 1 := by
+  funext y
+  simp [ellipsoidPoly]
+
 /-- The derivative of the equation of the ellipsoid. -/
 private theorem hasFDerivAt_ellipsoidPoly {d : ℕ} (a : Fin (d + 1) → ℝ) (x : Rn (d + 1)) :
     HasFDerivAt (evalAt (ellipsoidPoly a))
       (∑ i, (2 * ((a i)⁻¹ * x i)) • ((a i)⁻¹ • EuclideanSpace.proj (𝕜 := ℝ) i)) x := by
-  have h : evalAt (ellipsoidPoly a) = fun y ↦ ∑ i, ((a i)⁻¹ * y i) ^ 2 - 1 := by
-    funext y
-    simp [ellipsoidPoly]
-  rw [h]
+  rw [evalAt_ellipsoidPoly]
   refine (HasFDerivAt.fun_sum fun i _ ↦ ?_).sub_const 1
   have h1 : HasFDerivAt (fun y : Rn (d + 1) ↦ (a i)⁻¹ * y i)
       ((a i)⁻¹ • EuclideanSpace.proj (𝕜 := ℝ) i) x :=
@@ -131,10 +133,7 @@ private theorem isSmoothSubmanifold_ellipsoid {d : ℕ} (a : Fin (d + 1) → ℝ
   set f := evalAt (ellipsoidPoly a)
   let L : ℝ →L[ℝ] Rn 1 := (ContinuousLinearMap.id ℝ ℝ).smulRight (EuclideanSpace.single 0 1)
   have hf : ContDiff ℝ ∞ f := by
-    have h : f = fun y ↦ ∑ i, ((a i)⁻¹ * y i) ^ 2 - 1 := by
-      funext y
-      simp [f, ellipsoidPoly]
-    rw [h]
+    rw [show f = _ from evalAt_ellipsoidPoly a]
     exact (ContDiff.sum fun i _ ↦ (contDiff_const.mul
       (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff).pow 2).sub contDiff_const
   have hL : ∀ t : ℝ, L t 0 = t := fun t ↦ by simp [L]

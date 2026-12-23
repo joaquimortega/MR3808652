@@ -46,14 +46,12 @@ def horizontal (A : Matrix (Fin m) (Fin m) ℝ) : Submodule ℝ (Matrix (Fin m) 
     change (1 - A) * (c • B) * A = c • B
     rw [Matrix.mul_smul, Matrix.smul_mul, hB]
 
-lemma one_sub_mul_self (hA : A * A = A) : (1 - A) * (1 - A) = 1 - A := by
-  simp [Matrix.sub_mul, Matrix.mul_sub, hA]
-
+/-- `(1 - A) B A` lies in the parameter space at `A`. -/
 lemma sandwich_mem_horizontal (hA : A * A = A) (B : Matrix (Fin m) (Fin m) ℝ) :
     (1 - A) * B * A ∈ horizontal A := by
   change (1 - A) * ((1 - A) * B * A) * A = (1 - A) * B * A
   simp only [Matrix.mul_assoc, hA]
-  rw [← Matrix.mul_assoc (1 - A) (1 - A), one_sub_mul_self hA]
+  rw [← Matrix.mul_assoc (1 - A) (1 - A), (IsIdempotentElem.one_sub hA).eq]
 
 /-- The projection `B ↦ (1 - A) B A`. -/
 def sandwich (A : Matrix (Fin m) (Fin m) ℝ) : Module.End ℝ (Matrix (Fin m) (Fin m) ℝ) :=
@@ -63,6 +61,7 @@ def sandwich (A : Matrix (Fin m) (Fin m) ℝ) : Module.End ℝ (Matrix (Fin m) (
 def toHorizontal (hA : A * A = A) : Matrix (Fin m) (Fin m) ℝ →ₗ[ℝ] horizontal A :=
   (sandwich A).codRestrict (horizontal A) fun B ↦ sandwich_mem_horizontal hA B
 
+/-- The projection `toHorizontal` is the identity on the parameter space. -/
 lemma toHorizontal_coe (hA : A * A = A) (B : horizontal A) : toHorizontal hA B.val = B :=
   Subtype.ext B.property
 
@@ -78,6 +77,7 @@ lemma trace_mulRight_mulLeft (P Q : Matrix (Fin m) (Fin m) ℝ) :
   change (P * Matrix.single i j (1 : ℝ) * Q) i j = P i i * Q j j
   simp [Matrix.mul_apply, Matrix.single_apply, ite_and]
 
+/-- The parameter space of the chart at `A` has dimension `k (m - k)`. -/
 lemma finrank_horizontal (hk : k ≤ m) (hA : A ∈ projMatrices k m) :
     Module.finrank ℝ (horizontal A) = k * (m - k) := by
   have hproj : LinearMap.IsProj (horizontal A) (sandwich A) :=
@@ -90,6 +90,13 @@ lemma finrank_horizontal (hk : k ≤ m) (hA : A ∈ projMatrices k m) :
 
 /-! ### The chart -/
 
+/-- A matrix that commutes with an invertible matrix `S` commutes with `S⁻¹`. -/
+private lemma inv_mul_comm {S : Matrix (Fin m) (Fin m) ℝ} (hS : IsUnit S.det)
+    (h : S * A = A * S) : S⁻¹ * A = A * S⁻¹ := by
+  calc S⁻¹ * A = S⁻¹ * (A * S) * S⁻¹ := by
+        rw [Matrix.mul_assoc, Matrix.mul_assoc A, mul_nonsing_inv _ hS, Matrix.mul_one]
+    _ = A * S⁻¹ := by rw [← h, nonsing_inv_mul_cancel_left _ _ hS]
+
 /-- The matrix `S = 1 + Bᵀ B`. -/
 def chartGram (B : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ := 1 + Bᵀ * B
 
@@ -101,20 +108,31 @@ def chart (A B : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ :=
 def chartInv (A X : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ :=
   (1 - A) * X * A * (A * X * A + 1 - A)⁻¹
 
+/-- The matrix `1 + Bᵀ B` is invertible. -/
 lemma det_chartGram_ne_zero (B : Matrix (Fin m) (Fin m) ℝ) : (chartGram B).det ≠ 0 := by
   have h : (chartGram B).PosDef := by
     have := Matrix.PosDef.one.add_posSemidef (Matrix.posSemidef_conjTranspose_mul_self B)
     rwa [Matrix.conjTranspose_eq_transpose_of_trivial] at this
   exact h.det_pos.ne'
 
+/-- `A B = 0` for `B` in the parameter space at `A`. -/
 lemma mul_eq_zero_of_mem (hA : A * A = A) (hB : B ∈ horizontal A) : A * B = 0 := by
   have h : A * (1 - A) = 0 := by rw [Matrix.mul_sub, Matrix.mul_one, hA, sub_self]
   rw [← (hB : (1 - A) * B * A = B), ← Matrix.mul_assoc, ← Matrix.mul_assoc, h,
     Matrix.zero_mul, Matrix.zero_mul]
 
+/-- `B A = B` for `B` in the parameter space at `A`. -/
 lemma mul_eq_self_of_mem (hA : A * A = A) (hB : B ∈ horizontal A) : B * A = B := by
   conv_lhs => rw [← (hB : (1 - A) * B * A = B), Matrix.mul_assoc, hA]
   exact hB
+
+private lemma transpose_mul_of_mem (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizontal A) :
+    Bᵀ * A = 0 ∧ A * Bᵀ = Bᵀ := by
+  constructor
+  · have := congrArg transpose (mul_eq_zero_of_mem hA hB)
+    rwa [transpose_mul, hs, transpose_zero] at this
+  · have := congrArg transpose (mul_eq_self_of_mem hA hB)
+    rwa [transpose_mul, hs] at this
 
 /-- The identities `Jᵀ J = S A = A S`, `A J = A` and `J A = J`. -/
 lemma chart_identities (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizontal A) :
@@ -122,12 +140,7 @@ lemma chart_identities (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizontal A
       A * (A + B) = A ∧ (A + B) * A = A + B := by
   have hAB := mul_eq_zero_of_mem hA hB
   have hBA := mul_eq_self_of_mem hA hB
-  have hBtA : Bᵀ * A = 0 := by
-    have := congrArg transpose hAB
-    rwa [transpose_mul, hs, transpose_zero] at this
-  have hABt : A * Bᵀ = Bᵀ := by
-    have := congrArg transpose hBA
-    rwa [transpose_mul, hs] at this
+  obtain ⟨hBtA, hABt⟩ := transpose_mul_of_mem hs hA hB
   have h1 : chartGram B * A = A + Bᵀ * B := by
     rw [chartGram, Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc, hBA]
   have h2 : A * chartGram B = A + Bᵀ * B := by
@@ -138,15 +151,7 @@ lemma chart_identities (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizontal A
   · rw [Matrix.mul_add, hA, hAB, add_zero]
   · rw [Matrix.add_mul, hA, hBA]
 
-lemma inv_chartGram_mul (hcomm : chartGram B * A = A * chartGram B) :
-    (chartGram B)⁻¹ * A = A * (chartGram B)⁻¹ := by
-  have hu := (det_chartGram_ne_zero B).isUnit
-  calc (chartGram B)⁻¹ * A
-      = (chartGram B)⁻¹ * (A * chartGram B) * (chartGram B)⁻¹ := by
-        rw [Matrix.mul_assoc, Matrix.mul_assoc A, mul_nonsing_inv _ hu, Matrix.mul_one]
-    _ = A * (chartGram B)⁻¹ := by
-        rw [← hcomm, nonsing_inv_mul_cancel_left _ _ hu]
-
+/-- The chart takes its values in the projections of rank `k`. -/
 lemma chart_mem (hA : A ∈ projMatrices k m) (hB : B ∈ horizontal A) :
     chart A B ∈ projMatrices k m := by
   obtain ⟨hs, hi, ht⟩ := hA
@@ -170,7 +175,7 @@ lemma det_chart_and_chartInv (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizo
     (A * chart A B * A + 1 - A).det ≠ 0 ∧ chartInv A (chart A B) = B := by
   obtain ⟨-, h2, h3, h4⟩ := chart_identities hs hA hB
   have hu := (det_chartGram_ne_zero B).isUnit
-  have hcomm := inv_chartGram_mul h2
+  have hcomm := inv_mul_comm hu h2
   have h3t : (A + B)ᵀ * A = A := by
     have := congrArg transpose h3
     rwa [transpose_mul, hs] at this
@@ -187,8 +192,8 @@ lemma det_chart_and_chartInv (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizo
       rw [Matrix.sub_mul, Matrix.one_mul, ← Matrix.mul_assoc, ← h2, Matrix.mul_assoc, hA,
         sub_self]
     rw [add_sub_assoc, Matrix.add_mul, add_sub_assoc (chartGram B * A), ← add_sub_assoc, key,
-      add_sub_assoc (chartGram B * A), Matrix.mul_add, h0, one_sub_mul_self hA, zero_add,
-      add_sub_cancel]
+      add_sub_assoc (chartGram B * A), Matrix.mul_add, h0,
+      (IsIdempotentElem.one_sub hA).eq, zero_add, add_sub_cancel]
   refine ⟨by rw [hT]; exact det_ne_zero_of_right_inverse hinv, ?_⟩
   rw [chartInv, hT, inv_eq_right_inv hinv, Matrix.mul_assoc (1 - A), hgA, Matrix.mul_assoc,
     Matrix.mul_assoc (A + B), key, h4, Matrix.sub_mul, Matrix.one_mul, h3, add_sub_cancel_left]
@@ -204,10 +209,7 @@ lemma eq_chart_of_det_ne_zero (hA : A ∈ projMatrices k m) (hX : X ∈ projMatr
     simp [hTdef, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc, hi]
   have hAT : A * T = A * X * A := by
     simp [hTdef, Matrix.mul_add, Matrix.mul_sub, ← Matrix.mul_assoc, hi]
-  have hcomm : T⁻¹ * A = A * T⁻¹ := by
-    calc T⁻¹ * A = T⁻¹ * (A * T) * T⁻¹ := by
-          rw [Matrix.mul_assoc, Matrix.mul_assoc A, mul_nonsing_inv _ hu, Matrix.mul_one]
-      _ = A * T⁻¹ := by rw [hAT, ← hTA, nonsing_inv_mul_cancel_left _ _ hu]
+  have hcomm : T⁻¹ * A = A * T⁻¹ := inv_mul_comm hu (hTA.trans hAT.symm)
   have hB : chartInv A X ∈ horizontal A := by
     have : chartInv A X = (1 - A) * (X * A * T⁻¹) * A := by
       rw [chartInv, ← hTdef]
@@ -246,6 +248,7 @@ lemma eq_chart_of_det_ne_zero (hA : A ∈ projMatrices k m) (hX : X ∈ projMatr
 def transposeCLM (m : ℕ) : Matrix (Fin m) (Fin m) ℝ →L[ℝ] Matrix (Fin m) (Fin m) ℝ :=
   (transposeLinearEquiv (Fin m) (Fin m) ℝ ℝ).toLinearMap.toContinuousLinearMap
 
+/-- Matrix inversion is smooth at the invertible matrices. -/
 lemma contDiffAt_matrix_inv {M : Matrix (Fin m) (Fin m) ℝ} (hM : M.det ≠ 0) :
     ContDiffAt ℝ ∞ (fun N : Matrix (Fin m) (Fin m) ℝ ↦ N⁻¹) M := by
   obtain ⟨u, hu⟩ := (isUnit_iff_isUnit_det M).2 hM.isUnit
@@ -254,6 +257,7 @@ lemma contDiffAt_matrix_inv {M : Matrix (Fin m) (Fin m) ℝ} (hM : M.det ≠ 0) 
   rw [this, ← hu]
   exact contDiffAt_ringInverse ℝ u
 
+/-- The chart is smooth. -/
 lemma contDiff_chart (A : Matrix (Fin m) (Fin m) ℝ) : ContDiff ℝ ∞ (chart A) := by
   have ht : ContDiff ℝ ∞ fun B : Matrix (Fin m) (Fin m) ℝ ↦ Bᵀ := (transposeCLM m).contDiff
   have hJ : ContDiff ℝ ∞ fun B : Matrix (Fin m) (Fin m) ℝ ↦ A + B := contDiff_const.add contDiff_id
@@ -263,6 +267,7 @@ lemma contDiff_chart (A : Matrix (Fin m) (Fin m) ℝ) : ContDiff ℝ ∞ (chart 
       (contDiffAt_matrix_inv (det_chartGram_ne_zero B)).comp B hS.contDiffAt
   exact (hJ.mul hSi).mul (ht.comp hJ)
 
+/-- The inverse of the chart is smooth where `A X A + 1 - A` is invertible. -/
 lemma contDiffAt_chartInv (hT : (A * X * A + 1 - A).det ≠ 0) :
     ContDiffAt ℝ ∞ (chartInv A) X := by
   have hT' : ContDiff ℝ ∞ fun Y : Matrix (Fin m) (Fin m) ℝ ↦ A * Y * A + 1 - A :=
@@ -284,16 +289,12 @@ def tangent (A : Matrix (Fin m) (Fin m) ℝ) : Submodule ℝ (Matrix (Fin m) (Fi
     refine ⟨by rw [transpose_smul, hV.1], ?_, by rw [trace_smul, hV.2.2, smul_zero]⟩
     rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_add, hV.2.1]
 
+/-- For `B` in the parameter space, `B + Bᵀ` is a tangent vector with `(1 - A) (B + Bᵀ) A = B`. -/
 lemma add_transpose_mem_tangent (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ horizontal A) :
     B + Bᵀ ∈ tangent A ∧ (1 - A) * (B + Bᵀ) * A = B := by
   have hAB := mul_eq_zero_of_mem hA hB
   have hBA := mul_eq_self_of_mem hA hB
-  have hBtA : Bᵀ * A = 0 := by
-    have := congrArg transpose hAB
-    rwa [transpose_mul, hs, transpose_zero] at this
-  have hABt : A * Bᵀ = Bᵀ := by
-    have := congrArg transpose hBA
-    rwa [transpose_mul, hs] at this
+  obtain ⟨hBtA, hABt⟩ := transpose_mul_of_mem hs hA hB
   have htr : B.trace = 0 := by
     rw [← hBA, trace_mul_comm, hAB, trace_zero]
   refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
@@ -303,6 +304,7 @@ lemma add_transpose_mem_tangent (hs : Aᵀ = A) (hA : A * A = A) (hB : B ∈ hor
   · rw [Matrix.mul_add, Matrix.add_mul, (hB : (1 - A) * B * A = B), Matrix.mul_assoc, hBtA,
       Matrix.mul_zero, add_zero]
 
+/-- A tangent vector `V` is `B + Bᵀ` with `B = (1 - A) V A`. -/
 lemma eq_add_transpose_of_mem_tangent (hs : Aᵀ = A) (hA : A * A = A) {V}
     (hV : V ∈ tangent A) : (1 - A) * V * A + ((1 - A) * V * A)ᵀ = V := by
   obtain ⟨hVs, hVA, -⟩ := hV
@@ -328,6 +330,7 @@ def horizontalEquivTangent (hs : Aᵀ = A) (hA : A * A = A) : horizontal A ≃�
   left_inv B := Subtype.ext (add_transpose_mem_tangent hs hA B.property).2
   right_inv V := Subtype.ext (eq_add_transpose_of_mem_tangent hs hA V.property)
 
+/-- The tangent space at `A` has dimension `k (m - k)`. -/
 lemma finrank_tangent (hk : k ≤ m) (hA : A ∈ projMatrices k m) :
     Module.finrank ℝ (tangent A) = k * (m - k) := by
   rw [← (horizontalEquivTangent hA.1 hA.2.1).finrank_eq, finrank_horizontal hk hA]
