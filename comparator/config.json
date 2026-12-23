@@ -1,0 +1,42 @@
+{
+  "challenge_module": "AlgebraicDesignsChallenge",
+  "solution_module": "AlgebraicDesignsSolution",
+  "theorem_names": [
+    "AlgebraicDesigns.IsAlgebraicManifold.hasAlgebraicDimLE",
+    "AlgebraicDesigns.IsAlgebraicManifold.exists_degree",
+    "AlgebraicDesigns.existsUnique_isKernel_meanZeroSpace",
+    "AlgebraicDesigns.isDesign_iff_sum_kernel_eq_zero",
+    "AlgebraicDesigns.IsDesign.dimPoly_le",
+    "AlgebraicDesigns.proposition2_1",
+    "AlgebraicDesigns.IsDesign.tight",
+    "AlgebraicDesigns.theorem2_2",
+    "AlgebraicDesigns.theorem2_2_zeroSet",
+    "AlgebraicDesigns.hasAlgebraicDimLE_of_isDesign",
+    "AlgebraicDesigns.proposition2_3",
+    "AlgebraicDesigns.theorem2_4",
+    "AlgebraicDesigns.corollary2_6",
+    "AlgebraicDesigns.theorem2_7",
+    "AlgebraicDesigns.lemma3_1",
+    "AlgebraicDesigns.corollary3_2",
+    "AlgebraicDesigns.corollary3_2_of_le",
+    "AlgebraicDesigns.IsAlgebraicManifold.evalAt_tangentialPoly",
+    "AlgebraicDesigns.lemma3_3",
+    "AlgebraicDesigns.dimPoly_sphere",
+    "AlgebraicDesigns.le_card_sphere_even",
+    "AlgebraicDesigns.le_card_sphere_odd",
+    "AlgebraicDesigns.exists_isDesign_of_dimPoly_le",
+    "AlgebraicDesigns.sphere_eq_ellipsoid",
+    "AlgebraicDesigns.ellipsoid_eq_zeroSet",
+    "AlgebraicDesigns.exists_isDesign_ellipsoid",
+    "AlgebraicDesigns.exists_isDesign_sphere",
+    "AlgebraicDesigns.exists_isDesign_oval",
+    "AlgebraicDesigns.grassmannian_eq_zeroSet",
+    "AlgebraicDesigns.isAlgebraicManifold_grassmannian",
+    "AlgebraicDesigns.exists_isDesign_grassmannian"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
