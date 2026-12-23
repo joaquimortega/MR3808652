@@ -409,6 +409,39 @@ end
 end
 
 run_cmd do
+  let source := `AlgebraicDesigns.Geometry.Normal
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology RealSampling
+
+open scoped ENNReal NNReal ContDiff
+
+@[expose] public noncomputable section
+
+namespace AlgebraicDesigns
+
+variable {n d : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin n) ℝ} {M : Set (Rn n)}
+
+/-- Formula (7), multiplied by `∏ᵢ |uᵢ|²`: for each choice of `e = n - d` of the polynomials that
+define `M`, the vector (8) is `(∏ᵢ |uᵢ|²) ∇_M P` at the points of `M`. This holds also where
+the gradients of the chosen polynomials are dependent: both sides are zero. -/
+theorem IsAlgebraicManifold.evalAt_tangentialPoly (hM : IsAlgebraicManifold d p M) {e : ℕ}
+    (he : e + d = n) (σ : Fin e → ι) (P : MvPolynomial (Fin n) ℝ) (x : M) (j : Fin n) :
+    evalAt (tangentialPoly (p ∘ σ) P j) x =
+      evalAt (∏ i, dotPoly (gramSchmidtDet (p ∘ σ) i) (gramSchmidtDet (p ∘ σ) i)) x *
+        tangentialGradient M P x j := by
+  sorry
+
+end AlgebraicDesigns
+
+end
+
+end
+
+run_cmd do
   let source := `AlgebraicDesigns.Algebra.Dimension
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -544,39 +577,6 @@ end
 end
 
 run_cmd do
-  let source := `AlgebraicDesigns.Geometry.Normal
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open MeasureTheory Metric Set Filter Topology RealSampling
-
-open scoped ENNReal NNReal ContDiff
-
-@[expose] public noncomputable section
-
-namespace AlgebraicDesigns
-
-variable {n d : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin n) ℝ} {M : Set (Rn n)}
-
-/-- Formula (7), multiplied by `∏ᵢ |uᵢ|²`: for each choice of `e = n - d` of the polynomials that
-define `M`, the vector (8) is `(∏ᵢ |uᵢ|²) ∇_M P` at the points of `M`. This holds also where
-the gradients of the chosen polynomials are dependent: both sides are zero. -/
-theorem IsAlgebraicManifold.evalAt_tangentialPoly (hM : IsAlgebraicManifold d p M) {e : ℕ}
-    (he : e + d = n) (σ : Fin e → ι) (P : MvPolynomial (Fin n) ℝ) (x : M) (j : Fin n) :
-    evalAt (tangentialPoly (p ∘ σ) P j) x =
-      evalAt (∏ i, dotPoly (gramSchmidtDet (p ∘ σ) i) (gramSchmidtDet (p ∘ σ) i)) x *
-        tangentialGradient M P x j := by
-  sorry
-
-end AlgebraicDesigns
-
-end
-
-end
-
-run_cmd do
   let source := `AlgebraicDesigns.MZ.Basic
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -593,8 +593,10 @@ namespace AlgebraicDesigns
 
 variable {n d : ℕ} {ι : Type*} {p : ι → MvPolynomial (Fin n) ℝ} {M : Set (Rn n)}
 
-/-- **Theorem 2.4** (Marcinkiewicz–Zygmund inequalities). Only the outer balls of (2) are
-needed. -/
+/-- **Theorem 2.4** (Marcinkiewicz–Zygmund inequalities). If `N ≥ A t^d`, `R` is an area regular
+partition with each set in a ball of radius `c₂ N^{-1/d}`, and `x_i ∈ R_i`, then the average of
+`|P(x_i)|` is between `1/2` and `3/2` times the integral of `|P|`, for `P` of degree at most `t`.
+Only the outer balls of (2) are needed. -/
 theorem theorem2_4 (hM : IsAlgebraicManifold d p M) (hd : 0 < d) {c₂ : ℝ} (hc₂ : 0 < c₂) :
     ∃ A : ℝ, 0 < A ∧ ∀ t N : ℕ, A * (t : ℝ) ^ d ≤ N → ∀ R : Fin N → Set M,
       IsAreaRegularPartition d M R →
