@@ -1,0 +1,36 @@
+name = "AlgebraicDesigns"
+version = "0.1.0"
+defaultTargets = ["AlgebraicDesigns"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Common library of complex analysis tools; Mathlib and Tau Ceti come through it, with its pins.
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.3.0"
+
+[[lean_lib]]
+name = "AlgebraicDesigns"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Copied from MR3805019 (Berman, Ortega-Cerdà 2018), see RealSampling/VENDORED.md.
+[[lean_lib]]
+name = "RealSampling"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Self-contained statements file and its solution, checked by the comparator (see comparator/).
+[[lean_lib]]
+name = "AlgebraicDesignsChallenge"
+
+[[lean_lib]]
+name = "AlgebraicDesignsSolution"
