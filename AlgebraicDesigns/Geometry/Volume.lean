@@ -23,20 +23,36 @@ namespace AlgebraicDesigns
 
 variable {n d : ℕ} {M : Set (Rn n)}
 
+/-- The volume of a nonempty compact submanifold is positive and finite. -/
+private theorem vol_univ_ne (hM : IsCompact M) (hne : M.Nonempty)
+    (hs : IsSmoothSubmanifold d M) : vol d M univ ≠ 0 ∧ vol d M univ ≠ (∞ : ℝ≥0∞) := by
+  have := isFiniteMeasure_vol hM hs
+  have := isOpenPosMeasure_vol hM hs
+  have := hne.to_subtype
+  exact ⟨isOpen_univ.measure_ne_zero _ univ_nonempty, measure_ne_top _ _⟩
+
 /-- The normalized volume is a probability measure. -/
 theorem isProbabilityMeasure_normVol (hM : IsCompact M) (hne : M.Nonempty)
     (hs : IsSmoothSubmanifold d M) : IsProbabilityMeasure (normVol d M) := by
-  sorry
+  obtain ⟨h0, h1⟩ := vol_univ_ne hM hne hs
+  exact ⟨by rw [normVol, smul_apply, smul_eq_mul, ENNReal.inv_mul_cancel h0 h1]⟩
 
 /-- The normalized volume is positive on the nonempty open sets. -/
 theorem isOpenPosMeasure_normVol (hM : IsCompact M) (hne : M.Nonempty)
     (hs : IsSmoothSubmanifold d M) : (normVol d M).IsOpenPosMeasure := by
-  sorry
+  have := isOpenPosMeasure_vol hM hs
+  exact Measure.isOpenPosMeasure_smul _ (ENNReal.inv_ne_zero.2 (vol_univ_ne hM hne hs).2)
 
 /-- The normalized volume is a positive multiple of the volume. -/
 theorem exists_normVol_eq_smul (hM : IsCompact M) (hne : M.Nonempty)
     (hs : IsSmoothSubmanifold d M) : ∃ κ : ℝ≥0, 0 < κ ∧ normVol d M = κ • vol d M := by
-  sorry
+  obtain ⟨h0, h1⟩ := vol_univ_ne hM hne hs
+  have hV : (vol d M univ).toNNReal ≠ 0 := (ENNReal.toNNReal_pos h0 h1).ne'
+  refine ⟨(vol d M univ).toNNReal⁻¹, inv_pos.2 (pos_iff_ne_zero.2 hV), ?_⟩
+  have h2 : ((vol d M univ).toNNReal⁻¹ : ℝ≥0∞) = (vol d M univ)⁻¹ := by
+    rw [ENNReal.coe_toNNReal h1]
+  rw [normVol, ← h2, ← ENNReal.coe_inv hV]
+  rfl
 
 /-- The normalized volume is Ahlfors regular: the measure of a ball of radius `r` is comparable to
 `r^d`. -/
@@ -44,7 +60,14 @@ theorem exists_normVol_ball (hM : IsCompact M) (hne : M.Nonempty) (hs : IsSmooth
     ∃ a b : ℝ, 0 < a ∧ 0 < b ∧ ∀ (x : M) (r : ℝ), 0 < r →
       (normVol d M).real (closedBall x r) ≤ b * r ^ d ∧
         (r ≤ 1 → a * r ^ d ≤ (normVol d M).real (ball x r)) := by
-  sorry
+  obtain ⟨κ, hκ, h⟩ := exists_normVol_eq_smul hM hne hs
+  obtain ⟨C, hC, hup⟩ := exists_vol_ball_le hM hs
+  obtain ⟨c, hc, hlo⟩ := exists_le_vol_ball hM hs
+  have hκ' : (0 : ℝ) < κ := NNReal.coe_pos.2 hκ
+  refine ⟨κ * c, κ * C, mul_pos hκ' hc, mul_pos hκ' hC, fun x r hr ↦ ?_⟩
+  rw [h, measureReal_nnreal_smul_apply, measureReal_nnreal_smul_apply, mul_assoc, mul_assoc]
+  exact ⟨mul_le_mul_of_nonneg_left (hup x r hr) hκ'.le,
+    fun hr1 ↦ mul_le_mul_of_nonneg_left (hlo x r hr hr1) hκ'.le⟩
 
 /-- The points of a manifold of positive dimension are null. -/
 theorem nullSingletonClass_normVol (hM : IsCompact M) (hne : M.Nonempty)
